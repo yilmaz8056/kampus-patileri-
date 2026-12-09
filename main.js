@@ -1,821 +1,1111 @@
-// Başlangıç Mock Verileri
-const initialData = [
-  { id: 1, type: 'cat', name: "Tarçın", age: "3 Yaşında", location: "Kütüphane Önü", health: "Sağlıklı", vaccine: "Tam (Kuduz, Karma)", neutered: "Kısırlaştırıldı", image: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=600&auto=format&fit=crop", isAdoptable: false, contact: "" },
-  { id: 2, type: 'cat', name: "Gece", age: "1.5 Yaşında", location: "Mühendislik Fakültesi", health: "Göz damlası kullanıyor", vaccine: "Karma Eksik", neutered: "Kısırlaştırılmadı", image: "https://images.unsplash.com/photo-1543852786-1cf6624b9987?w=600&auto=format&fit=crop", isAdoptable: false, contact: "" },
-  { id: 3, type: 'cat', name: "Pamuk", age: "5 Yaşında", location: "Yemekhane", health: "Çok Sağlıklı ve Kilolu", vaccine: "Tam", neutered: "Kısırlaştırıldı", image: "https://images.unsplash.com/photo-1495360010541-f48722b34f7d?w=600&auto=format&fit=crop", isAdoptable: false, contact: "" },
-  { id: 4, type: 'cat', name: "Duman", age: "1 Yaşında", location: "Spor Salonu", health: "Sol arka patisinde incinme var", vaccine: "Aşıları Tam", neutered: "Kısırlaştırıldı", image: "https://images.unsplash.com/photo-1511044568932-338cba0ad803?w=600&auto=format&fit=crop", isAdoptable: false, contact: "" },
-  { id: 5, type: 'cat', name: "Karamel", age: "4 Aylık", location: "Rektörlük", health: "Sağlıklı", vaccine: "Bilinmiyor", neutered: "Kısırlaştırılmadı", image: "https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=600&auto=format&fit=crop", isAdoptable: true, contact: "0532 000 0000" },
-  { id: 6, type: 'dog', name: "Karabaş", age: "4 Yaşında", location: "Güvenlik Kulübesi", health: "Sağlıklı", vaccine: "Tam", neutered: "Kısırlaştırıldı", image: "https://images.unsplash.com/photo-1534361960057-19889db9621e?w=600&auto=format&fit=crop", isAdoptable: false, contact: "" },
-  { id: 7, type: 'dog', name: "Dost", age: "Bilinmiyor", location: "Yurtlar Bölgesi", health: "Hafif topallıyor", vaccine: "Karma yapıldı", neutered: "Kısırlaştırılmadı", image: "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=600&auto=format&fit=crop", isAdoptable: true, contact: "IG: @dostsahiplendirme" },
-  { id: 8, type: 'dog', name: "Şanslı", age: "6 Yaşında", location: "Merkezi Çimler", health: "Obezite diyeti", vaccine: "Tüm Aşıları Tam", neutered: "Kısırlaştırıldı", image: "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600&auto=format&fit=crop", isAdoptable: false, contact: "" },
-  { id: 9, type: 'dog', name: "Cesur", age: "2 Yaşında", location: "Otopark", health: "Sağlıklı", vaccine: "Kuduz Aşısı Gerekli", neutered: "Kısırlaştırılmadı", image: "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600&auto=format&fit=crop", isAdoptable: false, contact: "" },
-  { id: 10, type: 'dog', name: "Gölge", age: "11 Aylık", location: "Ormanlık Alan", health: "Deri tedavisi görüyor", vaccine: "Öncelikli değil", neutered: "Bilinmiyor", image: "https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?w=600&auto=format&fit=crop", isAdoptable: false, contact: "" }
+'use strict';
+
+// ---------------------------------------------------------------------------
+// Sabitler ve başlangıç verileri
+// ---------------------------------------------------------------------------
+const STORAGE_KEYS = {
+  animals: 'kampus_hayvanlari_v2',
+  seedVersion: 'kampus_seed_version',
+  score: 'kampus_score',
+  trophies: 'kampus_trophies',
+  theme: 'kampus-theme'
+};
+
+const CURRENT_SEED_VERSION = 'kampus_kedileri_sheet_v1';
+const LEGACY_DEMO_CAT_IDS = new Set([1, 2, 3, 4, 5]);
+const FEED_POINTS = 10;
+const VALID_TYPES = ['cat', 'dog', 'station'];
+
+// Görsel yüklenemediğinde (çevrimdışı vb.) gösterilecek yedek resim
+const PLACEHOLDER_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
+  '<rect width="200" height="200" fill="#e5e7eb"/>' +
+  '<g fill="#9ca3af"><ellipse cx="100" cy="125" rx="32" ry="26"/>' +
+  '<ellipse cx="58" cy="90" rx="13" ry="17"/><ellipse cx="86" cy="68" rx="13" ry="17"/>' +
+  '<ellipse cx="114" cy="68" rx="13" ry="17"/><ellipse cx="142" cy="90" rx="13" ry="17"/></g></svg>'
+);
+
+const TROPHIES = [
+  { id: 'ilk_merhamet', title: 'İlk Merhamet', desc: '10 iyilik puanı kazan.', icon: 'fa-medal', tone: '' },
+  { id: 'kampus_kahramani', title: 'Kampüs Kahramanı', desc: '50 puana ulaş.', icon: 'fa-medal', tone: '' },
+  { id: 'koruyucu_melek', title: 'Koruyucu Melek', desc: 'Bir canın sorumluluğunu üstlen.', icon: 'fa-shield-halved', tone: 'purple' }
 ];
 
-// PWA - Uygulamayı Telefona İndirme Yeteneği
-if ('serviceWorker' in navigator) {
+const initialDogs = [
+  { id: 6, type: 'dog', name: 'Karabaş', age: '4 Yaşında', location: 'Güvenlik Kulübesi', health: 'Sağlıklı', vaccine: 'Tam', neutered: 'Kısırlaştırıldı', image: 'https://images.unsplash.com/photo-1534361960057-19889db9621e?w=600&auto=format&fit=crop', isAdoptable: false, contact: '' },
+  { id: 7, type: 'dog', name: 'Dost', age: 'Bilinmiyor', location: 'Yurtlar Bölgesi', health: 'Hafif topallıyor', vaccine: 'Karma yapıldı', neutered: 'Kısırlaştırılmadı', image: 'https://images.unsplash.com/photo-1517849845537-4d257902454a?w=600&auto=format&fit=crop', isAdoptable: true, contact: 'IG: @dostsahiplendirme' },
+  { id: 8, type: 'dog', name: 'Şanslı', age: '6 Yaşında', location: 'Merkezi Çimler', health: 'Obezite diyeti', vaccine: 'Tüm Aşıları Tam', neutered: 'Kısırlaştırıldı', image: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600&auto=format&fit=crop', isAdoptable: false, contact: '' },
+  { id: 9, type: 'dog', name: 'Cesur', age: '2 Yaşında', location: 'Otopark', health: 'Sağlıklı', vaccine: 'Kuduz Aşısı Gerekli', neutered: 'Kısırlaştırılmadı', image: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600&auto=format&fit=crop', isAdoptable: false, contact: '' },
+  { id: 10, type: 'dog', name: 'Gölge', age: '11 Aylık', location: 'Ormanlık Alan', health: 'Deri tedavisi görüyor', vaccine: 'Öncelikli değil', neutered: 'Bilinmiyor', image: 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?w=600&auto=format&fit=crop', isAdoptable: false, contact: '' }
+];
+
+const campusCats = Array.isArray(window.CAMPUS_CATS) ? window.CAMPUS_CATS : [];
+const initialData = [...campusCats, ...initialDogs];
+
+// ---------------------------------------------------------------------------
+// PWA
+// ---------------------------------------------------------------------------
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+
+  // Yeni service worker devreye girince sayfayı yeni sürümle yenile
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return; // ilk kurulumda yenileme yapma
+    const addModal = document.getElementById('add-modal');
+    if (addModal && !addModal.hidden) {
+      // Kullanıcı form dolduruyorsa verisini kaybetmesin
+      showToast('Yeni sürüm hazır. Kaydı bitirince uygulamayı yeniden açın.', '', 6000);
+      return;
+    }
+    reloading = true;
+    showToast('Yeni sürüm yükleniyor...', 'success', 1500);
+    setTimeout(() => location.reload(), 900);
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(reg => console.log('PWA Sistemi Devrede. Kapsam:', reg.scope))
-      .catch(err => console.log('PWA Yüklenemedi:', err));
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then(reg => {
+        console.log('PWA sistemi devrede. Kapsam:', reg.scope);
+        const checkForUpdate = () => reg.update().catch(() => {});
+        // Uygulama arka plandan öne gelince ve düzenli aralıklarla yeni sürümü ara
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) checkForUpdate();
+        });
+        setInterval(checkForUpdate, 30 * 60 * 1000);
+      })
+      .catch(err => console.warn('PWA yüklenemedi:', err));
   });
 }
 
+// ---------------------------------------------------------------------------
+// Durum
+// ---------------------------------------------------------------------------
 let animals = [];
 let currentType = 'cat';
-let editingAnimalId = null; 
-let currentViewedAnimal = null; 
+let editingAnimalId = null;
+let currentViewedAnimal = null;
+let currentScore = 0;
+let unlockedTrophies = [];
+
+const $ = id => document.getElementById(id);
 
 document.addEventListener('DOMContentLoaded', () => {
   initApp();
   setupEventListeners();
 });
 
-let currentScore = 0;
-let unlockedTrophies = [];
-
-function checkTrophies() {
-  let newUnlocked = false;
-  if (!unlockedTrophies.includes('ilk_merhamet') && currentScore >= 10) {
-    unlockedTrophies.push('ilk_merhamet'); newUnlocked = "🐾 İlk Merhamet";
-  }
-  if (!unlockedTrophies.includes('kampus_kahramani') && currentScore >= 50) {
-    unlockedTrophies.push('kampus_kahramani'); newUnlocked = "🛡️ Kampüs Kahramanı";
-  }
-  const hasGuardian = animals.some(a => a.guardian);
-  if (!unlockedTrophies.includes('koruyucu_melek') && hasGuardian) {
-    unlockedTrophies.push('koruyucu_melek'); newUnlocked = "👼 Koruyucu Melek";
-  }
-  
-  if (newUnlocked) {
-     localStorage.setItem('kampus_trophies', JSON.stringify(unlockedTrophies));
-     if ('vibrate' in navigator) navigator.vibrate([200, 100, 200, 100, 200]);
-     alert("🏆 TEBRİKLER YENİ KUPA: " + newUnlocked + "\n\nSistem sekmesinden detaylara bakabilirsiniz!");
-  }
+// ---------------------------------------------------------------------------
+// Yardımcılar
+// ---------------------------------------------------------------------------
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
 
-function initApp() {
-  const savedTheme = localStorage.getItem('kampus-theme');
-  if (savedTheme === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }
-  
-  const savedScore = localStorage.getItem('kampus_score');
-  if (savedScore) {
-    currentScore = parseInt(savedScore);
-    document.getElementById('user-score').innerHTML = `<i class="fa-solid fa-gem"></i> ${currentScore} Puan`;
-  }
-
-  const savedTrophies = localStorage.getItem('kampus_trophies');
-  if (savedTrophies) unlockedTrophies = JSON.parse(savedTrophies);
-
-  const storedData = localStorage.getItem('kampus_hayvanlari_v2');
-  if (storedData) {
-    animals = JSON.parse(storedData);
-  } else {
-    animals = initialData;
-    saveData();
-  }
-  renderAnimals();
+function icon(classes) {
+  const i = document.createElement('i');
+  i.className = classes;
+  i.setAttribute('aria-hidden', 'true');
+  return i;
 }
 
-function updateScore(points) {
-  currentScore += points;
-  localStorage.setItem('kampus_score', currentScore);
-  const scoreEl = document.getElementById('user-score');
-  scoreEl.innerHTML = `<i class="fa-solid fa-gem"></i> ${currentScore} Puan`;
-  scoreEl.style.transform = 'scale(1.2)';
-  setTimeout(() => scoreEl.style.transform = 'scale(1)', 300);
-  checkTrophies();
-}
-
-function timeAgo(date) {
-  const seconds = Math.floor((new Date() - new Date(date)) / 1000);
-  let interval = Math.floor(seconds / 31536000);
-  if (interval >= 1) return interval + " yıl önce";
-  interval = Math.floor(seconds / 2592000);
-  if (interval >= 1) return interval + " ay önce";
-  interval = Math.floor(seconds / 86400);
-  if (interval >= 1) return interval + " gün önce";
-  interval = Math.floor(seconds / 3600);
-  if (interval >= 1) return interval + " saat önce";
-  interval = Math.floor(seconds / 60);
-  if (interval >= 1) return interval + " dakika önce";
-  return "Şimdi";
-}
-
-function saveData() {
+function readJSON(key, fallback) {
   try {
-    localStorage.setItem('kampus_hayvanlari_v2', JSON.stringify(animals));
-    if ('vibrate' in navigator) navigator.vibrate(50); // Haptik Titreşim!
-    checkTrophies();
-    return true;
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
   } catch (e) {
-    alert("Kayıt başarısız! Müsait alan dolmuş olabilir veya tarayıcı kısıtlıyor. (" + e.name + ")");
+    console.warn('Kayıtlı veri okunamadı:', key, e);
+    return fallback;
+  }
+}
+
+function vibrate(pattern) {
+  if ('vibrate' in navigator) navigator.vibrate(pattern);
+}
+
+function normalizeText(value) {
+  return String(value || '').toLocaleLowerCase('tr-TR').trim();
+}
+
+function showToast(message, type = '', duration = 3200) {
+  const container = $('toast-container');
+  const toast = el('div', 'toast ' + type, message);
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('out');
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* aşağıdaki yedek yönteme geç */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-1000px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) {
     return false;
   }
 }
 
-function renderAnimals() {
-  const grid = document.getElementById('animal-grid');
-  grid.innerHTML = ''; 
-  
-  const searchInput = document.getElementById('search-input');
-  const searchText = searchInput.value.toLowerCase();
+function isUnneutered(animal) {
+  return normalizeText(animal.neutered).includes('kısırlaştırılmadı');
+}
 
-  let filteredAnimals = currentType === 'adopt' 
-    ? animals.filter(a => a.isAdoptable === true)
-    : animals.filter(a => a.type === currentType);
-    
-  if (searchText) {
-    filteredAnimals = filteredAnimals.filter(a => 
-      a.name.toLowerCase().includes(searchText) || 
-      a.location.toLowerCase().includes(searchText)
-    );
+// Dışarıdan gelen (senkronizasyon / eski kayıt) veriyi güvenli hale getirir
+function sanitizeAnimal(raw, index) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (!VALID_TYPES.includes(raw.type)) return null;
+  const name = String(raw.name || '').trim();
+  if (!name) return null;
+
+  const str = v => (typeof v === 'string' ? v : '');
+  const safeUrl = v => (typeof v === 'string' && /^https?:\/\//i.test(v.trim()) ? v.trim() : '');
+  const image = typeof raw.image === 'string' && /^(https?:|data:image\/|blob:|\.\/images\/[a-z0-9/_-]+\.(?:jpe?g|png|webp)$)/i.test(raw.image) ? raw.image : '';
+
+  const animal = {
+    id: Number.isFinite(Number(raw.id)) ? Number(raw.id) : Date.now() + index,
+    type: raw.type,
+    name,
+    location: str(raw.location).trim(),
+    image
+  };
+  if (Number.isFinite(raw.lastFed)) animal.lastFed = raw.lastFed;
+
+  if (animal.type === 'station') {
+    animal.stationState = str(raw.stationState) || 'Dolu ✅';
+  } else {
+    animal.gender = str(raw.gender).trim() || 'Bilinmiyor';
+    animal.age = str(raw.age);
+    animal.health = str(raw.health);
+    animal.vaccine = str(raw.vaccine);
+    animal.neutered = str(raw.neutered) || 'Bilinmiyor';
+    animal.isAdoptable = raw.isAdoptable === true;
+    animal.contact = str(raw.contact);
+    animal.isSOS = raw.isSOS === true;
+    animal.traits = Array.isArray(raw.traits) ? raw.traits.filter(t => typeof t === 'string') : [];
+    if (typeof raw.notes === 'string' && raw.notes.trim()) animal.notes = raw.notes.trim();
+    if (typeof raw.status === 'string' && raw.status.trim()) animal.status = raw.status.trim();
+    if (typeof raw.guardian === 'string' && raw.guardian.trim()) animal.guardian = raw.guardian.trim();
+    const treatmentUrl = safeUrl(raw.treatmentUrl);
+    const receiptUrl = safeUrl(raw.receiptUrl);
+    const photoFolderUrl = safeUrl(raw.photoFolderUrl);
+    if (treatmentUrl) animal.treatmentUrl = treatmentUrl;
+    if (receiptUrl) animal.receiptUrl = receiptUrl;
+    if (photoFolderUrl) animal.photoFolderUrl = photoFolderUrl;
   }
-  
-  if (currentType === 'system') {
-    const totalAnimals = animals.length;
-    const dogs = animals.filter(a => a.type === 'dog').length;
-    const cats = animals.filter(a => a.type === 'cat').length;
-    const sosCount = animals.filter(a => a.isSOS).length;
-    const adoptCount = animals.filter(a => a.isAdoptable).length;
+  return animal;
+}
 
-    grid.innerHTML = `
-      <div style="grid-column: 1/-1; display:flex; flex-direction:column; gap:1.5rem;">
-         <div style="background:var(--bg-color); padding:1.5rem; border-radius:1rem; border:1px solid var(--glass-border); box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);">
-           <h2 style="margin-bottom:1rem; color:var(--text-dark);"><i class="fa-solid fa-trophy"></i> Başarımlar (Kupalar)</h2>
-           <div style="display:flex; flex-direction:column; gap:0.5rem;">
-             <div style="padding:0.8rem; border-radius:0.5rem; display:flex; align-items:center; gap:0.5rem; background:${unlockedTrophies.includes('ilk_merhamet') ? '#fef3c7' : 'rgba(0,0,0,0.05)'}; border:${unlockedTrophies.includes('ilk_merhamet') ? '1px solid #f59e0b' : 'none'}; color:${unlockedTrophies.includes('ilk_merhamet') ? '#d97706' : 'var(--text-light)'}">
-                <i class="fa-solid fa-medal" style="font-size:1.5rem;"></i> <div><b>İlk Merhamet:</b> <br><span style="font-size:0.8rem">Sisteme 10 İyilik Puanı kazandır.</span></div>
-             </div>
-             <div style="padding:0.8rem; border-radius:0.5rem; display:flex; align-items:center; gap:0.5rem; background:${unlockedTrophies.includes('kampus_kahramani') ? '#fef3c7' : 'rgba(0,0,0,0.05)'}; border:${unlockedTrophies.includes('kampus_kahramani') ? '1px solid #f59e0b' : 'none'}; color:${unlockedTrophies.includes('kampus_kahramani') ? '#d97706' : 'var(--text-light)'}">
-                <i class="fa-solid fa-medal" style="font-size:1.5rem;"></i> <div><b>Kampüs Kahramanı:</b> <br><span style="font-size:0.8rem">50 Puana ulaş.</span></div>
-             </div>
-             <div style="padding:0.8rem; border-radius:0.5rem; display:flex; align-items:center; gap:0.5rem; background:${unlockedTrophies.includes('koruyucu_melek') ? '#f3e8ff' : 'rgba(0,0,0,0.05)'}; border:${unlockedTrophies.includes('koruyucu_melek') ? '1px solid #a855f7' : 'none'}; color:${unlockedTrophies.includes('koruyucu_melek') ? '#7e22ce' : 'var(--text-light)'}">
-                <i class="fa-solid fa-shield-halved" style="font-size:1.5rem;"></i> <div><b>Koruyucu Melek:</b> <br><span style="font-size:0.8rem">Bir canın sorumluluğunu üstlen.</span></div>
-             </div>
-           </div>
-         </div>
-
-         <div style="background:var(--bg-color); padding:1.5rem; border-radius:1rem; border:1px solid var(--glass-border); box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);">
-           <h2 style="margin-bottom:1rem; color:var(--text-dark);"><i class="fa-solid fa-chart-pie"></i> Kampüs İstatistikleri</h2>
-           <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
-             <div style="background:#3b82f6; color:white; padding:1rem; border-radius:0.8rem; text-align:center;">
-               <h3 style="font-size:2rem; margin:0;">${totalAnimals}</h3><p style="margin:0; font-size:0.85rem; opacity:0.9;">Kayıtlı Can</p>
-             </div>
-             <div style="background:#f59e0b; color:white; padding:1rem; border-radius:0.8rem; text-align:center;">
-               <h3 style="font-size:2rem; margin:0;">${currentScore}</h3><p style="margin:0; font-size:0.85rem; opacity:0.9;">Toplam Puanınız</p>
-             </div>
-             <div style="background:#ef4444; color:white; padding:1rem; border-radius:0.8rem; text-align:center;">
-               <h3 style="font-size:2rem; margin:0;">${sosCount}</h3><p style="margin:0; font-size:0.85rem; opacity:0.9;">Acil Durum (SOS)</p>
-             </div>
-             <div style="background:#10b981; color:white; padding:1rem; border-radius:0.8rem; text-align:center;">
-               <h3 style="font-size:2rem; margin:0;">${adoptCount}</h3><p style="margin:0; font-size:0.85rem; opacity:0.9;">Yuva Arayan</p>
-             </div>
-           </div>
-         </div>
-
-         <div style="background:var(--bg-color); padding:1.5rem; border-radius:1rem; border:1px solid var(--glass-border); box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);">
-           <h2 style="margin-bottom:0.5rem; color:var(--text-dark);"><i class="fa-solid fa-cloud-arrow-up"></i> Cihaz Senkronizasyonu (Sync)</h2>
-           <p style="font-size:0.85rem; color:var(--text-light); margin-bottom:1rem;">Zaten bir veriniz varsa Kod panelini kopyalayabilirsiniz, veya boş cihaza kod yapıştırarak anında indirebilirsiniz.</p>
-           <textarea id="sync-data-textarea" rows="4" style="width:100%; padding:0.8rem; border-radius:0.5rem; border:1px solid var(--active-color); background:rgba(0,0,0,0.02); resize:none; font-family:monospace; font-size:0.7rem; box-sizing:border-box;" placeholder="JSON Cihaz Senkronizasyon Kodu buraya gelecek..."></textarea>
-           <div style="display:flex; gap:0.5rem; margin-top:0.8rem;">
-              <button id="export-sync-btn" class="submit-btn" style="margin-top:0; flex:1; background:#8b5cf6;"><i class="fa-solid fa-copy"></i> Kodu Kopyala</button>
-              <button id="import-sync-btn" class="submit-btn" style="margin-top:0; flex:1; background:#ef4444;"><i class="fa-solid fa-download"></i> Kodu Yükle</button>
-           </div>
-         </div>
-      </div>
-    `;
-
-    document.getElementById('export-sync-btn').addEventListener('click', () => {
-       const exportData = JSON.stringify(animals);
-       document.getElementById('sync-data-textarea').value = exportData;
-       navigator.clipboard.writeText(exportData);
-       alert("🎉 Sistem verileri başarıyla panele kopyalandı! Artık bunu Whatsapp vb. ile kopyalayıp arkadaşlarınıza gönderebilirsiniz.");
-    });
-
-    document.getElementById('import-sync-btn').addEventListener('click', () => {
-       const text = document.getElementById('sync-data-textarea').value;
-       if (!text) return alert("Lütfen boş alana Kod metnini yapıştırın!");
-       if (confirm("⚠️ DİKKAT: İçeri aktarım yaparsanız telefonunuzdaki mevcut listeler KOMPLE SİLİNECEK ve bu kodun içindekiler yüklenecektir! Emin misiniz?")) {
-         try {
-           const parsed = JSON.parse(text);
-           if (Array.isArray(parsed)) {
-             animals = parsed;
-             saveData();
-             alert("✅ Veriler Mükemmel Şekilde Yüklendi! Yeni cihazla senkronize oldunuz. Sayfa yenileniyor...");
-             location.reload();
-           } else {
-             alert("Hatalı veri yapısı! (Dizi değil)");
-           }
-         } catch(e) {
-           alert("Hata! Kod bozuk veya kopuk kopyalanmış: " + e.message);
-         }
-       }
-    });
-
-    return;
-  }
-
-  if (filteredAnimals.length === 0) {
-    grid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--text-light); padding: 2rem;">Henüz kayıtlı canlı bulunamadı.</p>`;
-    return;
-  }
-
-  filteredAnimals.forEach(animal => {
-    const card = document.createElement('div');
-    card.className = animal.isSOS ? 'cat-card sos-card' : 'cat-card'; 
-    
-    let badgesHTML = '';
-    if (animal.type === 'station') {
-       const badgeColor = animal.stationState && animal.stationState.includes('Dolu') ? '#10b981' : (animal.stationState && animal.stationState.includes('Boş') ? '#ef4444' : '#f59e0b');
-       badgesHTML = `<div style="background:${badgeColor}; color:white; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold; box-shadow:0 2px 5px rgba(0,0,0,0.3);"><i class="fa-solid fa-info-circle"></i> ${animal.stationState || 'Durum Bilinmiyor'}</div>`;
-    } else {
-       const adoptBadge = animal.isAdoptable ? `<div style="background:#10b981; color:white; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold; box-shadow:0 2px 5px rgba(0,0,0,0.3);"><i class="fa-solid fa-house-chimney-heart"></i> Yuva Arıyor</div>` : '';
-       const isUnneutered = animal.neutered && (animal.neutered === 'Kısırlaştırılmadı' || animal.neutered.toLowerCase().includes('kısırlaştırılmadı'));
-       const neuteredBadge = isUnneutered ? `<div style="background:#ef4444; color:white; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold; box-shadow:0 2px 5px rgba(0,0,0,0.3);"><i class="fa-solid fa-triangle-exclamation"></i> Kısır Değil</div>` : '';
-       badgesHTML = adoptBadge + neuteredBadge;
-    }
-
-    const sosBadge = animal.isSOS && animal.type !== 'station' ? `<div class="sos-badge">🚨 ACİL DURUM</div>` : '';
-
-    card.innerHTML = `
-      <div class="cat-img-wrapper" style="position:relative;">
-        ${sosBadge}
-        <div style="position:absolute; top:8px; right:8px; display:flex; flex-direction:column; gap:0.4rem; z-index:10; align-items:flex-end;">
-          ${badgesHTML}
-        </div>
-        <img src="${animal.image}" alt="${animal.name}">
-      </div>
-      <div class="cat-info">
-        <h3>${animal.name}</h3>
-        <p><i class="fa-solid fa-location-dot"></i> ${animal.location}</p>
-      </div>
-    `;
-    card.addEventListener('click', () => openDetailModal(animal));
-    grid.appendChild(card);
+function sanitizeList(list) {
+  const seen = new Set();
+  return list.map(sanitizeAnimal).filter(a => {
+    if (!a || seen.has(a.id)) return false;
+    seen.add(a.id);
+    return true;
   });
 }
 
-function setupEventListeners() {
-  // Tabs
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  const root = document.documentElement;
+// ---------------------------------------------------------------------------
+// Başlatma / kalıcılık
+// ---------------------------------------------------------------------------
+function initApp() {
+  syncThemeIcon();
 
-  tabBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      tabBtns.forEach(b => b.classList.remove('active'));
-      const targetBtn = e.currentTarget;
-      targetBtn.classList.add('active');
-      currentType = targetBtn.dataset.type;
-      
-      if (currentType === 'dog') {
-        root.style.setProperty('--active-color', '#3b82f6');
-      } else if (currentType === 'adopt') {
-        root.style.setProperty('--active-color', '#10b981'); // Yuva arayanlar için tatlı yeşil ton
-      } else if (currentType === 'station') {
-        root.style.setProperty('--active-color', '#eab308'); // İstasyonlar için sarı sıcak ton
-      } else if (currentType === 'system') {
-        root.style.setProperty('--active-color', '#8b5cf6'); // Sistem için estetik mor ton
-      } else {
-        root.style.setProperty('--active-color', '#ff8c42');
-      }
-      renderAnimals();
-    });
-  });
+  const savedScore = parseInt(localStorage.getItem(STORAGE_KEYS.score), 10);
+  currentScore = Number.isFinite(savedScore) ? savedScore : 0;
+  renderScore(false);
 
-  const fabAdd = document.getElementById('fab-add');
-  const detailModal = document.getElementById('animal-modal');
-  const addModal = document.getElementById('add-modal');
-  const zoomModal = document.getElementById('image-zoom-modal');
-  const closeDetail = document.getElementById('close-detail-modal');
-  const closeAdd = document.getElementById('close-add-modal');
-  const closeZoom = document.getElementById('close-zoom-modal');
-  const addForm = document.getElementById('add-form');
-  const editAnimalBtn = document.getElementById('edit-animal-btn');
-  const mImg = document.getElementById('m-img');
+  const savedTrophies = readJSON(STORAGE_KEYS.trophies, []);
+  unlockedTrophies = Array.isArray(savedTrophies) ? savedTrophies : [];
 
-  const adoptCheckbox = document.getElementById('a-adopt');
-  const contactContainer = document.getElementById('a-contact-container');
-
-  const aTypeToggle = document.getElementById('a-type');
-  const animalOnlyFields = document.getElementById('animal-only-fields');
-  const stationOnlyFields = document.getElementById('station-only-fields');
-
-  aTypeToggle.addEventListener('change', (e) => {
-     const isEditing = !!editingAnimalId;
-     if (e.target.value === 'station') {
-        animalOnlyFields.style.display = 'none';
-        stationOnlyFields.style.display = 'block';
-        document.querySelector('#add-modal h2').innerText = isEditing ? 'İstasyonu Güncelle' : 'Yeni İstasyon Ekle';
-     } else {
-        animalOnlyFields.style.display = 'block';
-        stationOnlyFields.style.display = 'none';
-        document.querySelector('#add-modal h2').innerText = isEditing ? 'Hayvanı Güncelle' : 'Yeni Hayvan Ekle';
-     }
-  });
-
-  // Adopsiyon Checkbox Değişim Dinleyicisi
-  adoptCheckbox.addEventListener('change', (e) => {
-    if (e.target.checked) {
-      contactContainer.style.display = 'block';
-    } else {
-      contactContainer.style.display = 'none';
-      document.getElementById('a-contact').value = ''; // temizle
+  const stored = readJSON(STORAGE_KEYS.animals, null);
+  if (Array.isArray(stored)) {
+    animals = sanitizeList(stored);
+    // Önceki sürümden kalan tarayıcılara kampüs kedileri listesini bir kez ekle
+    if (campusCats.length && localStorage.getItem(STORAGE_KEYS.seedVersion) !== CURRENT_SEED_VERSION) {
+      const preserved = animals.filter(a => !(a.type === 'cat' && LEGACY_DEMO_CAT_IDS.has(a.id) && /^https:\/\/images\.unsplash\.com\//.test(a.image || '')));
+      const existingNames = new Set(preserved.filter(a => a.type === 'cat').map(a => normalizeText(a.name)));
+      const existingIds = new Set(preserved.map(a => a.id));
+      const additions = sanitizeList(campusCats).filter(c => !existingIds.has(c.id) && !existingNames.has(normalizeText(c.name)));
+      animals = [...additions, ...preserved];
+      saveData(false);
+      try { localStorage.setItem(STORAGE_KEYS.seedVersion, CURRENT_SEED_VERSION); } catch (e) { /* önemsiz */ }
     }
-  });
+  } else {
+    animals = sanitizeList(JSON.parse(JSON.stringify(initialData)));
+    saveData(false);
+    try { localStorage.setItem(STORAGE_KEYS.seedVersion, CURRENT_SEED_VERSION); } catch (e) { /* önemsiz */ }
+  }
 
-  // Arama Kutusu ve Tema Dinleyicileri
-  document.getElementById('search-input').addEventListener('input', () => renderAnimals());
+  setTab(currentType);
+}
 
-  const themeToggle = document.getElementById('theme-toggle');
-  themeToggle.addEventListener('click', () => {
-    const currentTheme = root.getAttribute('data-theme');
-    if (currentTheme === 'dark') {
-      root.removeAttribute('data-theme');
-      localStorage.setItem('kampus-theme', 'light');
-    } else {
-      root.setAttribute('data-theme', 'dark');
-      localStorage.setItem('kampus-theme', 'dark');
+function saveData(withFeedback = true) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.animals, JSON.stringify(animals));
+    if (withFeedback) vibrate(50);
+    checkTrophies();
+    return true;
+  } catch (e) {
+    showToast('Kayıt başarısız! Depolama alanı dolmuş olabilir. (' + e.name + ')', 'error', 5000);
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Puan ve kupalar
+// ---------------------------------------------------------------------------
+function renderScore(animate = true) {
+  const scoreEl = $('user-score');
+  scoreEl.textContent = '';
+  scoreEl.append(icon('fa-solid fa-gem'), ` ${currentScore} Puan`);
+  if (animate) {
+    scoreEl.classList.add('bump');
+    setTimeout(() => scoreEl.classList.remove('bump'), 300);
+  }
+}
+
+function updateScore(points) {
+  currentScore += points;
+  localStorage.setItem(STORAGE_KEYS.score, String(currentScore));
+  renderScore(true);
+  checkTrophies();
+}
+
+function checkTrophies() {
+  const unlockedNow = [];
+  const unlock = id => {
+    if (!unlockedTrophies.includes(id)) {
+      unlockedTrophies.push(id);
+      unlockedNow.push(TROPHIES.find(t => t.id === id).title);
     }
-  });
-
-  // Mama Ver Butonu (Beslenme Takibi)
-  const feedBtn = document.getElementById('feed-animal-btn');
-  feedBtn.addEventListener('click', () => {
-     if (currentViewedAnimal) {
-       const idx = animals.findIndex(a => a.id === currentViewedAnimal.id);
-       if (idx !== -1) {
-          animals[idx].lastFed = Date.now();
-          saveData();
-          updateScore(10); // Puan artır
-          openDetailModal(animals[idx]); // Ekranı canlı tazele!
-       }
-     }
-  });
-
-  // Koruyucu Ol Butonu (Guardian)
-  const guardianBtn = document.getElementById('guardian-btn');
-  guardianBtn.addEventListener('click', () => {
-     if (currentViewedAnimal) {
-       const protector = prompt("Süper Etkileşim! Lütfen isminizi veya takma adınızı girin:");
-       if (protector && protector.trim() !== '') {
-          const idx = animals.findIndex(a => a.id === currentViewedAnimal.id);
-          if (idx !== -1) {
-             animals[idx].guardian = protector.trim();
-             saveData();
-             alert("Tebrikler! Artık profilinde sizin korumanızda olduğu herkese görünecek. 🛡️✨");
-             openDetailModal(animals[idx]); // Ekranı tazele
-          }
-       }
-     }
-  });
-  
-  // Sosyal Paylaşım Butonu (Web Share API)
-  const shareBtn = document.getElementById('share-btn');
-  shareBtn.addEventListener('click', () => {
-    if ('vibrate' in navigator) navigator.vibrate(50);
-    if (navigator.share && currentViewedAnimal) {
-       navigator.share({
-         title: 'Kampüs Patileri Yardım Çağrısı',
-         text: `Acil! ${currentViewedAnimal.name} isimli canımız (${currentViewedAnimal.location} bölgesinde) doğa koruma uygulamasında yardım bekliyor. Lütfen ilgilenelim!`,
-         url: window.location.href
-       })
-       .then(() => console.log('Başarıyla paylaşıldı'))
-       .catch((error) => console.log('Paylaşım hatası', error));
-    } else {
-       alert("Cihazınızın tarayıcısı otomatik paylaşım donanımını desteklemiyor.");
-    }
-  });
-  
-  // Kamera ve Resim Dosyası isim gösterme akıllı aracı
-  const handleFileName = (e) => {
-     if(e.target.files && e.target.files[0]) {
-        document.getElementById('selected-file-name').textContent = "Seçilen: " + e.target.files[0].name;
-     }
   };
-  document.getElementById('a-image-file').addEventListener('change', handleFileName);
-  document.getElementById('a-camera-file').addEventListener('change', handleFileName);
 
-  // Hayvan Silme Butonu
-  const deleteBtn = document.getElementById('delete-animal-btn');
-  deleteBtn.addEventListener('click', () => {
-     if (editingAnimalId) {
-        if (confirm("Bu hayvanın kaydını kalıcı olarak silmek istediğinize emin misiniz? (Örn: Sahiplendirildiyse veya aramızdan ayrıldıysa)")) {
-           animals = animals.filter(a => a.id !== editingAnimalId);
-           saveData();
-           renderAnimals();
-           closeModal(addModal);
-        }
-     }
-  });
+  if (currentScore >= 10) unlock('ilk_merhamet');
+  if (currentScore >= 50) unlock('kampus_kahramani');
+  if (animals.some(a => a.guardian)) unlock('koruyucu_melek');
 
-  // YENİ EKLE BUTONU
-  fabAdd.addEventListener('click', () => {
-    editingAnimalId = null;
-    document.getElementById('a-image-help').innerText = 'Bilgisayardan/Telefondan resim seçin. (Zorunlu)';
-    document.getElementById('delete-animal-btn').style.display = 'none'; // Ekleme yaparken gizle
-    addForm.reset();
-    document.getElementById('a-type').dispatchEvent(new Event('change')); // Form sıfırlandıktan sonra state'i resetle
-    
-    document.getElementById('a-sos').checked = false;
-    document.querySelectorAll('input[name="trait"]').forEach(cb => cb.checked = false);
+  if (unlockedNow.length) {
+    try { localStorage.setItem(STORAGE_KEYS.trophies, JSON.stringify(unlockedTrophies)); } catch (e) { /* önemsiz */ }
+    vibrate([200, 100, 200]);
+    showToast('🏆 Yeni kupa: ' + unlockedNow.join(', '), 'trophy', 4500);
+    if (currentType === 'system') renderAnimals();
+  }
+}
 
-    adoptCheckbox.checked = false;
-    contactContainer.style.display = 'none';
-    
-    openModal(addModal);
-  });
+// ---------------------------------------------------------------------------
+// Zaman
+// ---------------------------------------------------------------------------
+function timeAgo(date) {
+  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+  const units = [
+    [31536000, 'yıl'], [2592000, 'ay'], [86400, 'gün'], [3600, 'saat'], [60, 'dakika']
+  ];
+  for (const [size, label] of units) {
+    const n = Math.floor(seconds / size);
+    if (n >= 1) return `${n} ${label} önce`;
+  }
+  return 'Şimdi';
+}
 
-  // GÜNCELLE BUTONU (Detay Modalından)
-  editAnimalBtn.addEventListener('click', () => {
-    if (!currentViewedAnimal) return;
-    
-    editingAnimalId = currentViewedAnimal.id;
-    document.getElementById('a-image-help').innerText = 'Fotoğraf seçmezseniz mevcut fotoğraf ile kalır.';
-    document.getElementById('a-image-file').required = false;
-    document.getElementById('a-camera-file').required = false;
-    document.getElementById('delete-animal-btn').style.display = 'block'; // Güncellerken Silmeyi Göster
+// ---------------------------------------------------------------------------
+// Listeleme
+// ---------------------------------------------------------------------------
+function matchesTab(animal) {
+  if (currentType === 'adopt') return animal.isAdoptable === true;
+  return animal.type === currentType;
+}
 
-    // Alanları eski bilgilerle doldur
-    document.getElementById('a-type').value = currentViewedAnimal.type;
-    document.getElementById('a-type').dispatchEvent(new Event('change'));
-    
-    document.getElementById('a-name').value = currentViewedAnimal.name;
-    document.getElementById('a-location').value = currentViewedAnimal.location;
+function renderAnimals() {
+  const grid = $('animal-grid');
 
-    if (currentViewedAnimal.type === 'station') {
-       document.getElementById('a-station-state').value = currentViewedAnimal.stationState || 'Dolu ✅';
-    } else {
-       document.getElementById('a-age').value = currentViewedAnimal.age || 'Bilinmiyor';
-       document.getElementById('a-health').value = currentViewedAnimal.health;
-       document.getElementById('a-vaccine').value = currentViewedAnimal.vaccine;
+  if (currentType === 'system') {
+    renderSystem(grid);
+    return;
+  }
+
+  const searchText = normalizeText($('search-input').value);
+  let list = animals.filter(matchesTab);
+
+  if (searchText) {
+    list = list.filter(a =>
+      normalizeText(a.name).includes(searchText) ||
+      normalizeText(a.location).includes(searchText) ||
+      normalizeText(a.notes).includes(searchText) ||
+      normalizeText(a.gender).includes(searchText)
+    );
+  }
+
+  // Acil durumdakiler her zaman en üstte
+  list.sort((a, b) => Number(!!b.isSOS) - Number(!!a.isSOS));
+
+  grid.textContent = '';
+
+  if (list.length === 0) {
+    const empty = el('div', 'empty-state');
+    empty.append(icon('fa-solid fa-paw'));
+    empty.append(el('p', '', searchText ? 'Aramanızla eşleşen kayıt bulunamadı.' : 'Bu kategoride henüz kayıt yok.'));
+    grid.appendChild(empty);
+    return;
+  }
+
+  list.forEach(animal => grid.appendChild(createCard(animal)));
+}
+
+function createBadge(text, iconClass, tone) {
+  const badge = el('div', 'badge badge-' + tone);
+  badge.append(icon(iconClass), ' ' + text);
+  return badge;
+}
+
+function createCard(animal) {
+  const isStation = animal.type === 'station';
+  const card = el('article', animal.isSOS ? 'cat-card sos-card' : 'cat-card');
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', `${animal.name}, ${animal.location || 'konum belirtilmemiş'}`);
+
+  const wrapper = el('div', 'cat-img-wrapper');
+  const badges = el('div', 'card-badges');
+
+  if (isStation) {
+    const state = animal.stationState || '';
+    const tone = state.includes('Dolu') ? 'success' : (state.includes('Boş') ? 'danger' : 'warning');
+    badges.appendChild(createBadge(state || 'Durum Bilinmiyor', 'fa-solid fa-circle-info', tone));
+  } else {
+    if (animal.status) {
+      const statusMap = {
+        'Sahiplenildi': ['fa-solid fa-house-circle-check', 'success'],
+        'Geçici Yuva': ['fa-solid fa-house-user', 'info'],
+        'Aramızdan Ayrıldı': ['fa-solid fa-heart', 'muted']
+      };
+      const [statusIcon, statusTone] = statusMap[animal.status] || ['fa-solid fa-circle-info', 'info'];
+      badges.appendChild(createBadge(animal.status, statusIcon, statusTone));
     }
-    
-    if (['Kısırlaştırıldı', 'Kısırlaştırılmadı', 'Bilinmiyor'].includes(currentViewedAnimal.neutered)) {
-       document.getElementById('a-neutered').value = currentViewedAnimal.neutered;
-    } else {
-       const isUnneutered = currentViewedAnimal.neutered && currentViewedAnimal.neutered.toLowerCase().includes('kısırlaştırılmadı');
-       document.getElementById('a-neutered').value = isUnneutered ? 'Kısırlaştırılmadı' : 'Bilinmiyor';
+    if (animal.isAdoptable) badges.appendChild(createBadge('Yuva Arıyor', 'fa-solid fa-house-chimney-heart', 'success'));
+    if (isUnneutered(animal)) badges.appendChild(createBadge('Kısır Değil', 'fa-solid fa-triangle-exclamation', 'danger'));
+  }
+
+  const img = document.createElement('img');
+  img.src = animal.image || PLACEHOLDER_IMG;
+  img.alt = animal.name;
+  img.loading = 'lazy';
+  img.addEventListener('error', () => {
+    if (img.src !== PLACEHOLDER_IMG) img.src = PLACEHOLDER_IMG;
+  });
+
+  wrapper.append(badges, img);
+  if (animal.isSOS && !isStation) {
+    wrapper.appendChild(el('div', 'sos-badge', '🚨 ACİL DURUM'));
+  }
+
+  const info = el('div', 'cat-info');
+  info.appendChild(el('h3', '', animal.name));
+  const loc = el('p');
+  loc.append(icon('fa-solid fa-location-dot'), el('span', '', animal.location));
+  info.appendChild(loc);
+
+  card.append(wrapper, info);
+  const open = () => openDetailModal(animal);
+  card.addEventListener('click', open);
+  card.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      open();
     }
+  });
+  return card;
+}
 
-    adoptCheckbox.checked = currentViewedAnimal.isAdoptable || false;
-    document.getElementById('a-contact').value = currentViewedAnimal.contact || '';
-    contactContainer.style.display = currentViewedAnimal.isAdoptable ? 'block' : 'none';
+function renderSystem(grid) {
+  const cats = animals.filter(a => a.type === 'cat').length;
+  const dogs = animals.filter(a => a.type === 'dog').length;
+  const stations = animals.filter(a => a.type === 'station').length;
+  const sosCount = animals.filter(a => a.isSOS).length;
+  const adoptCount = animals.filter(a => a.isAdoptable).length;
 
-    document.getElementById('a-sos').checked = currentViewedAnimal.isSOS || false;
-    document.querySelectorAll('input[name="trait"]').forEach(cb => {
-      cb.checked = currentViewedAnimal.traits && currentViewedAnimal.traits.includes(cb.value);
-    });
+  const tiles = [
+    [cats, 'Kedi', '#f97316'],
+    [dogs, 'Köpek', '#3b82f6'],
+    [stations, 'İstasyon', '#ca8a04'],
+    [sosCount, 'Acil Durum (SOS)', '#ef4444'],
+    [adoptCount, 'Yuva Arayan', '#10b981'],
+    [currentScore, 'Toplam Puanınız', '#8b5cf6']
+  ];
 
-    closeModal(detailModal);
-    openModal(addModal);
+  grid.textContent = '';
+  const wrap = el('div', 'system-wrap');
+
+  // Kupalar
+  const trophyPanel = el('section', 'panel');
+  const trophyTitle = el('h2');
+  trophyTitle.append(icon('fa-solid fa-trophy'), ' Başarımlar (Kupalar)');
+  const trophyList = el('div', 'trophy-list');
+  TROPHIES.forEach(t => {
+    const unlocked = unlockedTrophies.includes(t.id);
+    const row = el('div', `trophy ${unlocked ? 'unlocked' : ''} ${unlocked ? t.tone : ''}`.trim());
+    const text = el('div');
+    text.append(el('b', '', t.title), el('small', '', t.desc));
+    row.append(icon('fa-solid ' + t.icon), text);
+    trophyList.appendChild(row);
+  });
+  trophyPanel.append(trophyTitle, trophyList);
+
+  // İstatistikler
+  const statPanel = el('section', 'panel');
+  const statTitle = el('h2');
+  statTitle.append(icon('fa-solid fa-chart-pie'), ' Kampüs İstatistikleri');
+  const statGrid = el('div', 'stat-grid');
+  tiles.forEach(([value, label, color]) => {
+    const tile = el('div', 'stat-tile');
+    tile.style.background = color;
+    tile.append(el('strong', '', String(value)), el('span', '', label));
+    statGrid.appendChild(tile);
+  });
+  statPanel.append(statTitle, statGrid);
+
+  // Senkronizasyon
+  const syncPanel = el('section', 'panel');
+  const syncTitle = el('h2');
+  syncTitle.append(icon('fa-solid fa-cloud-arrow-up'), ' Cihaz Senkronizasyonu');
+  const syncText = el('p', '', 'Verilerinizi başka bir cihaza taşımak için kodu kopyalayın; yeni cihazda kodu yapıştırıp yükleyin.');
+  const textarea = el('textarea', 'sync-textarea');
+  textarea.id = 'sync-data-textarea';
+  textarea.rows = 4;
+  textarea.placeholder = 'Senkronizasyon kodu buraya gelecek...';
+  textarea.setAttribute('aria-label', 'Senkronizasyon kodu');
+  const actions = el('div', 'sync-actions');
+  const exportBtn = el('button', 'submit-btn btn-purple');
+  exportBtn.type = 'button';
+  exportBtn.append(icon('fa-solid fa-copy'), ' Kodu Kopyala');
+  const importBtn = el('button', 'submit-btn btn-red');
+  importBtn.type = 'button';
+  importBtn.append(icon('fa-solid fa-download'), ' Kodu Yükle');
+  actions.append(exportBtn, importBtn);
+  syncPanel.append(syncTitle, syncText, textarea, actions);
+
+  wrap.append(trophyPanel, statPanel, syncPanel);
+  grid.appendChild(wrap);
+
+  exportBtn.addEventListener('click', async () => {
+    const data = JSON.stringify(animals);
+    textarea.value = data;
+    const ok = await copyText(data);
+    if (ok) {
+      showToast('Veriler panoya kopyalandı.', 'success');
+    } else {
+      textarea.select();
+      showToast('Otomatik kopyalama yapılamadı. Metni elle kopyalayın.', 'error');
+    }
   });
 
-  closeAdd.addEventListener('click', () => closeModal(addModal));
-  closeDetail.addEventListener('click', () => closeModal(detailModal));
-  closeZoom.addEventListener('click', () => closeModal(zoomModal));
+  importBtn.addEventListener('click', () => {
+    const text = textarea.value.trim();
+    if (!text) {
+      showToast('Lütfen önce kod metnini yapıştırın.', 'error');
+      return;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      showToast('Kod bozuk veya eksik kopyalanmış.', 'error');
+      return;
+    }
+    if (!Array.isArray(parsed)) {
+      showToast('Hatalı veri yapısı (liste bekleniyordu).', 'error');
+      return;
+    }
+    const clean = sanitizeList(parsed);
+    if (clean.length === 0) {
+      showToast('Kodda geçerli kayıt bulunamadı.', 'error');
+      return;
+    }
+    if (!confirm(`Dikkat: Cihazınızdaki mevcut liste silinecek ve koddaki ${clean.length} kayıt yüklenecek. Devam edilsin mi?`)) return;
 
-  [detailModal, addModal, zoomModal].forEach(modal => {
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal(modal);
-    });
-  });
-
-  mImg.addEventListener('click', () => {
-    document.getElementById('z-img').src = mImg.src;
-    openModal(zoomModal);
-  });
-
-  // Form Yükleme Modülü
-  addForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-
-    const galeryFile = document.getElementById('a-image-file').files[0];
-    const cameraFile = document.getElementById('a-camera-file').files[0];
-    const file = galeryFile || cameraFile;
-    const submitBtn = addForm.querySelector('.submit-btn');
-
-    // Eğer güncelleme yapıyor ve resim seçmemişse (Foto değiştirmek istemiyorsa)
-    if (editingAnimalId && !file) {
-      submitBtn.innerText = "Güncelleniyor...";
-      submitBtn.style.opacity = "0.7";
-      submitBtn.disabled = true;
-
-      const idx = animals.findIndex(a => a.id === editingAnimalId);
-      if (idx !== -1) {
-        animals[idx].type = document.getElementById('a-type').value;
-        animals[idx].name = document.getElementById('a-name').value;
-        animals[idx].location = document.getElementById('a-location').value;
-        if (animals[idx].type === 'station') {
-          animals[idx].stationState = document.getElementById('a-station-state').value;
-        } else {
-          animals[idx].age = document.getElementById('a-age').value;
-          animals[idx].health = document.getElementById('a-health').value;
-          animals[idx].vaccine = document.getElementById('a-vaccine').value;
-          animals[idx].neutered = document.getElementById('a-neutered').value;
-          animals[idx].isAdoptable = document.getElementById('a-adopt').checked;
-          animals[idx].contact = document.getElementById('a-contact').value;
-          animals[idx].isSOS = document.getElementById('a-sos').checked;
-          animals[idx].traits = Array.from(document.querySelectorAll('input[name="trait"]:checked')).map(cb => cb.value);
-        }
-        saveData();
-      }
-
+    const backup = animals;
+    animals = clean;
+    if (saveData()) {
+      showToast(`${clean.length} kayıt yüklendi.`, 'success');
       renderAnimals();
-      closeModal(addModal);
-      submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> Kaydet';
-      submitBtn.style.opacity = "1";
-      submitBtn.disabled = false;
-      return; 
+    } else {
+      animals = backup;
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sekmeler / tema
+// ---------------------------------------------------------------------------
+function setTab(type) {
+  currentType = type;
+  document.documentElement.dataset.tab = type;
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const active = btn.dataset.type === type;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+    if (active) {
+      // Sadece sekme çubuğunu yatay kaydır; sayfanın dikey kaymasına neden olma
+      const bar = btn.parentElement;
+      bar.scrollLeft = btn.offsetLeft - (bar.clientWidth - btn.offsetWidth) / 2;
+    }
+  });
+
+  const isSystem = type === 'system';
+  $('search-container').hidden = isSystem;
+  $('fab-add').hidden = isSystem;
+  renderAnimals();
+}
+
+function syncThemeIcon() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const btn = $('theme-toggle');
+  btn.textContent = '';
+  btn.appendChild(icon(dark ? 'fa-solid fa-sun' : 'fa-solid fa-moon'));
+  btn.setAttribute('aria-label', dark ? 'Açık temaya geç' : 'Koyu temaya geç');
+}
+
+function toggleTheme() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const next = dark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem(STORAGE_KEYS.theme, next); } catch (e) { /* önemsiz */ }
+  syncThemeIcon();
+}
+
+// ---------------------------------------------------------------------------
+// Modallar
+// ---------------------------------------------------------------------------
+function updateBodyLock() {
+  document.body.classList.toggle('modal-open', !!document.querySelector('.modal-overlay:not([hidden])'));
+}
+
+function openModal(modal) {
+  clearTimeout(modal._closeTimer);
+  modal.hidden = false;
+  updateBodyLock();
+  requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.add('active')));
+}
+
+function closeModal(modal) {
+  modal.classList.remove('active');
+  clearTimeout(modal._closeTimer);
+  modal._closeTimer = setTimeout(() => {
+    modal.hidden = true;
+    updateBodyLock();
+  }, 300);
+}
+
+function topOpenModal() {
+  const order = ['image-zoom-modal', 'add-modal', 'animal-modal'].map($);
+  return order.find(m => !m.hidden && m.classList.contains('active'));
+}
+
+// ---------------------------------------------------------------------------
+// Form yardımcıları
+// ---------------------------------------------------------------------------
+function updateFormForType() {
+  const isStation = $('a-type').value === 'station';
+  $('animal-only-fields').hidden = isStation;
+  $('station-only-fields').hidden = !isStation;
+  const editing = editingAnimalId !== null;
+  $('add-modal-title').textContent = isStation
+    ? (editing ? 'İstasyonu Güncelle' : 'Yeni İstasyon Ekle')
+    : (editing ? 'Bilgileri Güncelle' : 'Yeni Hayvan Ekle');
+}
+
+function updateContactVisibility() {
+  const adopt = $('a-adopt').checked;
+  $('a-contact-container').hidden = !adopt;
+  if (!adopt) $('a-contact').value = '';
+}
+
+function clearFormErrors() {
+  document.querySelectorAll('#add-form .invalid').forEach(i => i.classList.remove('invalid'));
+}
+
+function resetForm() {
+  $('add-form').reset();
+  clearFormErrors();
+  $('selected-file-name').textContent = '';
+}
+
+function openAddForm(animal) {
+  resetForm();
+  editingAnimalId = animal ? animal.id : null;
+
+  const required = !animal;
+  $('a-image-label').textContent = required ? 'Fotoğraf (zorunlu)' : 'Fotoğraf';
+  $('a-image-help').textContent = required
+    ? 'Galeriden bir fotoğraf seçin veya şimdi çekin.'
+    : 'Yeni fotoğraf seçmezseniz mevcut fotoğraf korunur.';
+  $('delete-animal-btn').hidden = !animal;
+
+  if (animal) {
+    $('a-type').value = animal.type;
+    $('a-name').value = animal.name;
+    $('a-location').value = animal.location || '';
+
+    if (animal.type === 'station') {
+      $('a-station-state').value = animal.stationState || 'Dolu ✅';
+    } else {
+      $('a-gender').value = ['Dişi', 'Erkek', 'Bilinmiyor'].includes(animal.gender) ? animal.gender : 'Bilinmiyor';
+      $('a-age').value = animal.age || '';
+      $('a-health').value = animal.health || '';
+      $('a-vaccine').value = animal.vaccine || '';
+      $('a-neutered').value = ['Kısırlaştırıldı', 'Kısırlaştırılmadı', 'Bilinmiyor'].includes(animal.neutered)
+        ? animal.neutered
+        : (isUnneutered(animal) ? 'Kısırlaştırılmadı' : (normalizeText(animal.neutered).includes('kısırlaştırıldı') ? 'Kısırlaştırıldı' : 'Bilinmiyor'));
+      $('a-notes').value = animal.notes || '';
+      $('a-adopt').checked = !!animal.isAdoptable;
+      $('a-contact').value = animal.contact || '';
+      $('a-sos').checked = !!animal.isSOS;
+      document.querySelectorAll('input[name="trait"]').forEach(cb => {
+        cb.checked = Array.isArray(animal.traits) && animal.traits.includes(cb.value);
+      });
+    }
+  } else if (currentType === 'dog' || currentType === 'station') {
+    // Yeni kayıt, bulunulan sekmenin türüyle başlasın
+    $('a-type').value = currentType;
+  }
+
+  updateFormForType();
+  updateContactVisibility();
+  openModal($('add-modal'));
+}
+
+function readFormData() {
+  const type = $('a-type').value;
+  const data = {
+    type,
+    name: $('a-name').value.trim(),
+    location: $('a-location').value.trim()
+  };
+  if (type === 'station') {
+    data.stationState = $('a-station-state').value;
+  } else {
+    data.gender = $('a-gender').value;
+    data.age = $('a-age').value.trim();
+    data.health = $('a-health').value.trim();
+    data.vaccine = $('a-vaccine').value.trim();
+    data.neutered = $('a-neutered').value;
+    data.notes = $('a-notes').value.trim();
+    data.isAdoptable = $('a-adopt').checked;
+    data.contact = data.isAdoptable ? $('a-contact').value.trim() : '';
+    data.isSOS = $('a-sos').checked;
+    data.traits = Array.from(document.querySelectorAll('input[name="trait"]:checked')).map(cb => cb.value);
+  }
+  return data;
+}
+
+function validateForm(data, hasPhoto) {
+  clearFormErrors();
+  const fail = (inputId, message) => {
+    $(inputId).classList.add('invalid');
+    $(inputId).focus();
+    showToast(message, 'error');
+    return false;
+  };
+  if (!data.name) return fail('a-name', 'Lütfen bir isim girin.');
+  if (!hasPhoto) {
+    showToast('Lütfen bir fotoğraf seçin.', 'error');
+    return false;
+  }
+  if (!data.location) return fail('a-location', 'Lütfen konum bilgisini girin.');
+  if (data.type !== 'station' && data.isAdoptable && !data.contact) {
+    return fail('a-contact', 'Sahiplendirme için bir iletişim bilgisi girin.');
+  }
+  return true;
+}
+
+// Seçilen fotoğrafı küçültüp sıkıştırır (localStorage kotası için)
+function processImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const MAX_SIDE = 800;
+        const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height, 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff'; // saydam PNG'ler JPEG'de siyah çıkmasın
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.7));
+      } catch (e) {
+        reject(e);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('decode'));
+    };
+    img.src = url;
+  });
+}
+
+function setSubmitting(isSubmitting) {
+  const btn = $('save-btn');
+  btn.disabled = isSubmitting;
+  btn.textContent = '';
+  if (isSubmitting) {
+    btn.append(icon('fa-solid fa-spinner fa-spin'), ' Kaydediliyor...');
+  } else {
+    btn.append(icon('fa-solid fa-floppy-disk'), ' Kaydet');
+  }
+}
+
+async function handleSubmit(e) {
+  e.preventDefault();
+
+  const file = $('a-image-file').files[0] || $('a-camera-file').files[0];
+  const existing = editingAnimalId !== null ? animals.find(a => a.id === editingAnimalId) : null;
+  const data = readFormData();
+
+  if (!validateForm(data, !!file || !!existing)) return;
+
+  setSubmitting(true);
+  try {
+    let image = existing ? existing.image : '';
+    if (file) {
+      try {
+        image = await processImage(file);
+      } catch (err) {
+        const proceed = confirm('Fotoğraf okunamadı (bozuk veya desteklenmeyen biçim olabilir). Varsayılan görselle devam edilsin mi?');
+        if (!proceed) return;
+        image = existing ? existing.image : '';
+      }
     }
 
-    if (!file && !editingAnimalId) {
-      alert("Lütfen bir fotoğraf seçin!");
+    // Tür değişirse eski türe ait alanlar temizlensin
+    const base = existing ? { id: existing.id, lastFed: existing.lastFed } : { id: Date.now() };
+    if (existing && existing.type === data.type) {
+      if (existing.guardian) base.guardian = existing.guardian;
+      if (existing.status) base.status = existing.status;
+      if (existing.treatmentUrl) base.treatmentUrl = existing.treatmentUrl;
+      if (existing.receiptUrl) base.receiptUrl = existing.receiptUrl;
+      if (existing.photoFolderUrl) base.photoFolderUrl = existing.photoFolderUrl;
+    }
+    const updated = sanitizeAnimal({ ...base, ...data, image }, 0);
+    if (updated.lastFed === undefined) delete updated.lastFed;
+
+    const backup = animals;
+    animals = existing
+      ? animals.map(a => (a.id === existing.id ? updated : a))
+      : [...animals, updated];
+
+    if (!saveData()) {
+      animals = backup;
       return;
     }
 
-    submitBtn.innerText = "İşleniyor...";
-    submitBtn.style.opacity = "0.7";
-    submitBtn.disabled = true;
+    closeModal($('add-modal'));
+    showToast(existing ? 'Bilgiler güncellendi.' : 'Yeni kayıt eklendi.', 'success');
 
-    try {
-      const reader = new FileReader();
-      reader.onload = function(event) {
-        const img = new Image();
-        img.onload = function() {
-          try {
-            const MAX_WIDTH = 600;
-            const scaleSize = Math.min(1, MAX_WIDTH / (img.width || 1));
-            
-            let canvas = document.createElement('canvas');
-            let ctx = canvas.getContext('2d');
-            
-            canvas.width = (img.width * scaleSize) || MAX_WIDTH;
-            canvas.height = (img.height * scaleSize) || MAX_WIDTH;
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
+    // Kayıt aktif sekmede görünmüyorsa ilgili sekmeye geç
+    if (!matchesTab(updated)) setTab(updated.type); else renderAnimals();
+  } finally {
+    setSubmitting(false);
+  }
+}
 
-            if (editingAnimalId) {
-              const idx = animals.findIndex(a => a.id === editingAnimalId);
-              if (idx !== -1) {
-                animals[idx].type = document.getElementById('a-type').value;
-                animals[idx].name = document.getElementById('a-name').value;
-                animals[idx].image = compressedBase64;
-                animals[idx].location = document.getElementById('a-location').value;
-                if (animals[idx].type === 'station') {
-                  animals[idx].stationState = document.getElementById('a-station-state').value;
-                } else {
-                  animals[idx].age = document.getElementById('a-age').value;
-                  animals[idx].health = document.getElementById('a-health').value;
-                  animals[idx].vaccine = document.getElementById('a-vaccine').value;
-                  animals[idx].neutered = document.getElementById('a-neutered').value;
-                  animals[idx].isAdoptable = document.getElementById('a-adopt').checked;
-                  animals[idx].contact = document.getElementById('a-contact').value;
-                  animals[idx].isSOS = document.getElementById('a-sos').checked;
-                  animals[idx].traits = Array.from(document.querySelectorAll('input[name="trait"]:checked')).map(cb => cb.value);
-                }
-              }
-              const saved = saveData(); 
-              if (saved) {
-                renderAnimals();
-                closeModal(addModal);
-              }
-            } else {
-              const newAnimal = {
-                id: Date.now(),
-                type: document.getElementById('a-type').value,
-                name: document.getElementById('a-name').value,
-                image: compressedBase64,
-                location: document.getElementById('a-location').value
-              };
-              
-              if (newAnimal.type === 'station') {
-                 newAnimal.stationState = document.getElementById('a-station-state').value;
-              } else {
-                 newAnimal.age = document.getElementById('a-age').value;
-                 newAnimal.health = document.getElementById('a-health').value;
-                 newAnimal.vaccine = document.getElementById('a-vaccine').value;
-                 newAnimal.neutered = document.getElementById('a-neutered').value;
-                 newAnimal.isAdoptable = document.getElementById('a-adopt').checked;
-                 newAnimal.contact = document.getElementById('a-contact').value;
-                 newAnimal.isSOS = document.getElementById('a-sos').checked;
-                 newAnimal.traits = Array.from(document.querySelectorAll('input[name="trait"]:checked')).map(cb => cb.value);
-              }
-              
-              animals.push(newAnimal);
-              const saved = saveData(); 
-              if (!saved) {
-                 animals.pop();
-              } else {
-                 if (newAnimal.type === currentType || (currentType === 'adopt' && newAnimal.isAdoptable)) renderAnimals();
-                 closeModal(addModal);
-              }
-            }
+// ---------------------------------------------------------------------------
+// Olay dinleyicileri
+// ---------------------------------------------------------------------------
+function setupEventListeners() {
+  const detailModal = $('animal-modal');
+  const addModal = $('add-modal');
+  const zoomModal = $('image-zoom-modal');
 
-            submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> Kaydet';
-            submitBtn.style.opacity = "1";
-            submitBtn.disabled = false;
-          } catch (processError) {
-            alert("Resim işlenirken hata oluştu!");
-            submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> Kaydet';
-            submitBtn.style.opacity = "1";
-            submitBtn.disabled = false;
-          }
-        };
-        
-        img.onerror = function() {
-          const confirmResult = confirm("Fotoğraf tarayıcı tarafından okunamadı! Bozuk veya HEIC formatı olabilir. Varsayılan temsilci ile ilerlemek ister misiniz?");
-          if(confirmResult) {
-            const defaultCat = "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=600&auto=format";
-            const defaultDog = "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600&auto=format";
-            const selectedType = document.getElementById('a-type').value;
-            const defImage = selectedType === 'cat' ? defaultCat : defaultDog;
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => setTab(btn.dataset.type));
+  });
 
-            if (editingAnimalId) {
-               const idx = animals.findIndex(a => a.id === editingAnimalId);
-               if (idx !== -1) {
-                  animals[idx].image = defImage;
-                  animals[idx].age = document.getElementById('a-age').value;
-                  animals[idx].isAdoptable = document.getElementById('a-adopt').checked;
-                  animals[idx].contact = document.getElementById('a-contact').value;
-                  animals[idx].isSOS = document.getElementById('a-sos').checked;
-                  animals[idx].traits = Array.from(document.querySelectorAll('input[name="trait"]:checked')).map(cb => cb.value);
-                  saveData();
-               }
-            } else {
-               animals.push({
-                  id: Date.now(), type: selectedType, name: document.getElementById('a-name').value,
-                  age: document.getElementById('a-age').value,
-                  image: defImage, location: document.getElementById('a-location').value,
-                  health: document.getElementById('a-health').value, vaccine: document.getElementById('a-vaccine').value,
-                  neutered: document.getElementById('a-neutered').value,
-                  isAdoptable: document.getElementById('a-adopt').checked,
-                  contact: document.getElementById('a-contact').value,
-                  isSOS: document.getElementById('a-sos').checked,
-                  traits: Array.from(document.querySelectorAll('input[name="trait"]:checked')).map(cb => cb.value)
-               });
-               saveData();
-            }
-            renderAnimals();
-            closeModal(addModal);
-          }
-          submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> Kaydet';
-          submitBtn.style.opacity = "1";
-          submitBtn.disabled = false;
-        };
-        img.src = event.target.result;
-      };
-      
-      reader.onerror = function() {
-        alert("Dosya yüklenirken okuma hatası oluştu.");
-        submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> Kaydet';
-        submitBtn.style.opacity = "1";
-        submitBtn.disabled = false;
-      };
+  $('search-input').addEventListener('input', renderAnimals);
+  $('theme-toggle').addEventListener('click', toggleTheme);
+  $('fab-add').addEventListener('click', () => openAddForm(null));
 
-      reader.readAsDataURL(file);
-    } catch (e) {
-      alert("Beklenmeyen hata oldu: " + e.message);
-      submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> Kaydet';
-      submitBtn.style.opacity = "1";
-      submitBtn.disabled = false;
+  $('a-type').addEventListener('change', updateFormForType);
+  $('a-adopt').addEventListener('change', updateContactVisibility);
+  $('add-form').addEventListener('submit', handleSubmit);
+  $('add-form').addEventListener('input', e => e.target.classList.remove('invalid'));
+
+  // Seçilen dosya adını göster (galeri/kamera birbirini ezmesin)
+  const fileInputs = [$('a-image-file'), $('a-camera-file')];
+  fileInputs.forEach(input => {
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (file) {
+        fileInputs.filter(other => other !== input).forEach(other => { other.value = ''; });
+        $('selected-file-name').textContent = 'Seçilen: ' + file.name;
+      } else {
+        $('selected-file-name').textContent = '';
+      }
+    });
+  });
+
+  // Kapatma
+  $('close-add-modal').addEventListener('click', () => closeModal(addModal));
+  $('close-detail-modal').addEventListener('click', () => closeModal(detailModal));
+  $('close-zoom-modal').addEventListener('click', () => closeModal(zoomModal));
+  [detailModal, addModal, zoomModal].forEach(modal => {
+    modal.addEventListener('click', e => {
+      if (e.target === modal) closeModal(modal);
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const modal = topOpenModal();
+      if (modal) closeModal(modal);
     }
+  });
+
+  // Resmi büyüt
+  $('m-img').addEventListener('click', () => {
+    $('z-img').src = $('m-img').src;
+    openModal(zoomModal);
+  });
+
+  // Güncelle
+  $('edit-animal-btn').addEventListener('click', () => {
+    if (!currentViewedAnimal) return;
+    const animal = animals.find(a => a.id === currentViewedAnimal.id);
+    if (!animal) return;
+    closeModal(detailModal);
+    openAddForm(animal);
+  });
+
+  // Sil
+  $('delete-animal-btn').addEventListener('click', () => {
+    if (editingAnimalId === null) return;
+    if (!confirm('Bu kaydı kalıcı olarak silmek istediğinize emin misiniz? (Örn: sahiplendirildiyse veya aramızdan ayrıldıysa)')) return;
+    const backup = animals;
+    animals = animals.filter(a => a.id !== editingAnimalId);
+    if (!saveData()) {
+      animals = backup;
+      return;
+    }
+    editingAnimalId = null;
+    renderAnimals();
+    closeModal(addModal);
+    showToast('Kayıt silindi.');
+  });
+
+  // Mama / su verildi
+  $('feed-animal-btn').addEventListener('click', () => {
+    if (!currentViewedAnimal) return;
+    const idx = animals.findIndex(a => a.id === currentViewedAnimal.id);
+    if (idx === -1) return;
+
+    const previous = animals[idx].lastFed;
+    const alreadyToday = previous && new Date(previous).toDateString() === new Date().toDateString();
+
+    animals[idx] = { ...animals[idx], lastFed: Date.now() };
+    if (!saveData()) {
+      animals[idx] = { ...animals[idx], lastFed: previous };
+      return;
+    }
+
+    // Puan şişirmeyi önlemek için: aynı canlıdan günde yalnızca bir kez puan
+    if (alreadyToday) {
+      showToast('Kaydedildi. Bu can için bugün zaten puan kazandınız.');
+    } else {
+      updateScore(FEED_POINTS);
+      showToast(`Teşekkürler! +${FEED_POINTS} puan kazandınız.`, 'success');
+    }
+    openDetailModal(animals[idx]);
+  });
+
+  // Koruyucu ol
+  $('guardian-btn').addEventListener('click', () => {
+    if (!currentViewedAnimal) return;
+    const name = prompt('Koruyucu olmak için lütfen isminizi veya takma adınızı girin:');
+    if (!name || !name.trim()) return;
+    const idx = animals.findIndex(a => a.id === currentViewedAnimal.id);
+    if (idx === -1) return;
+    animals[idx] = { ...animals[idx], guardian: name.trim().slice(0, 40) };
+    if (saveData()) {
+      showToast('Teşekkürler! Artık bu canın koruyucusu olarak görünüyorsunuz. 🛡️', 'success');
+      openDetailModal(animals[idx]);
+    }
+  });
+
+  // Paylaş
+  $('share-btn').addEventListener('click', async () => {
+    const a = currentViewedAnimal;
+    if (!a) return;
+    vibrate(50);
+
+    let text;
+    if (a.type === 'station') {
+      text = `${a.name} (${a.location}) mama/su istasyonunun durumu: ${a.stationState || 'bilinmiyor'}. Lütfen ilgilenelim!`;
+    } else if (a.isSOS) {
+      text = `ACİL: ${a.name} (${a.location}) kayıp veya acil durumda. Lütfen yardımcı olalım!`;
+    } else if (a.isAdoptable) {
+      text = `${a.name} yuva arıyor! (${a.location}). İletişim: ${a.contact || 'belirtilmedi'}`;
+    } else {
+      text = `Kampüsün can dostu ${a.name} (${a.location}) hakkında bilgi almak için Kampüs Patileri'ne göz atın.`;
+    }
+    const payload = { title: 'Kampüs Patileri', text, url: location.href.split('#')[0] };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(payload);
+      } catch (err) {
+        if (err.name !== 'AbortError') showToast('Paylaşım başarısız oldu.', 'error');
+      }
+    } else {
+      const ok = await copyText(`${text}\n${payload.url}`);
+      showToast(ok ? 'Paylaşım metni panoya kopyalandı.' : 'Bu tarayıcı paylaşımı desteklemiyor.', ok ? 'success' : 'error');
+    }
+  });
+
+  // QR kod
+  $('generate-qr-btn').addEventListener('click', () => {
+    if (!currentViewedAnimal) return;
+    const qrImg = $('m-qr-img');
+    const qrHelp = $('m-qr-help');
+    const data = encodeURIComponent(`Kampüs Patileri: ${currentViewedAnimal.name} (${currentViewedAnimal.location})`);
+    qrImg.onload = () => { qrImg.hidden = false; qrHelp.hidden = false; };
+    qrImg.onerror = () => {
+      qrImg.hidden = true;
+      qrHelp.hidden = true;
+      showToast('QR kod oluşturulamadı. İnternet bağlantınızı kontrol edin.', 'error');
+    };
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&qzone=1&data=${data}`;
   });
 }
 
-function openModal(modalElement) {
-  modalElement.classList.remove('hidden');
-  setTimeout(() => { modalElement.classList.add('active'); }, 10);
-}
-
-function closeModal(modalElement) {
-  modalElement.classList.remove('active');
-  setTimeout(() => { modalElement.classList.add('hidden'); }, 300);
+// ---------------------------------------------------------------------------
+// Detay modalı
+// ---------------------------------------------------------------------------
+function setText(id, value, fallback = 'Belirtilmedi') {
+  $(id).textContent = value && String(value).trim() ? value : fallback;
 }
 
 function openDetailModal(animal) {
-  currentViewedAnimal = animal; 
+  currentViewedAnimal = animal;
+  const isStation = animal.type === 'station';
 
-  const detailModal = document.getElementById('animal-modal');
-  document.getElementById('m-img').src = animal.image;
-  document.getElementById('m-name').textContent = animal.name;
-  
-  // Koruyucu Rozeti Yönetimi
-  const guardianBadge = document.getElementById('m-guardian-badge');
-  const guardianBtn = document.getElementById('guardian-btn');
-  const guardianName = document.getElementById('m-guardian-name');
-  if (animal.type === 'station') {
-    guardianBadge.style.display = 'none';
-    guardianBtn.style.display = 'none';
-  } else {
-    if (animal.guardian) {
-      guardianBadge.style.display = 'flex';
-      guardianName.textContent = animal.guardian;
-      guardianBtn.style.display = 'none';
-    } else {
-      guardianBadge.style.display = 'none';
-      guardianBtn.style.display = 'block';
-    }
+  const mImg = $('m-img');
+  mImg.onerror = () => { if (mImg.src !== PLACEHOLDER_IMG) mImg.src = PLACEHOLDER_IMG; };
+  mImg.src = animal.image || PLACEHOLDER_IMG;
+  mImg.alt = animal.name;
+  $('m-name').textContent = animal.name;
+  setText('m-location', animal.location);
+
+  // Koruyucu
+  const hasGuardian = !isStation && !!animal.guardian;
+  $('m-guardian-badge').hidden = !hasGuardian;
+  $('m-guardian-name').textContent = hasGuardian ? animal.guardian : '';
+  $('guardian-btn').hidden = isStation || hasGuardian;
+
+  // Karakter etiketleri
+  const traits = $('m-traits');
+  traits.textContent = '';
+  if (!isStation && Array.isArray(animal.traits)) {
+    animal.traits.forEach(t => traits.appendChild(el('span', 'trait-capsule', t)));
   }
-  // Karakter Kapsüllerini Doldurma
-  const traitsContainer = document.getElementById('m-traits');
-  traitsContainer.innerHTML = '';
-  if (animal.traits && animal.traits.length > 0) {
-    animal.traits.forEach(t => {
-      traitsContainer.innerHTML += `<div class="trait-capsule">${t}</div>`;
+
+  // Rozetler
+  $('m-sos-badge').hidden = isStation || !animal.isSOS;
+  $('m-adopt-badge').hidden = isStation || !animal.isAdoptable;
+
+  const statusBadge = $('m-status-badge');
+  if (!isStation && animal.status) {
+    const toneClass = animal.status === 'Sahiplenildi'
+      ? 'pill-success'
+      : (animal.status === 'Aramızdan Ayrıldı' ? 'pill-muted' : 'pill-info');
+    statusBadge.className = 'pill ' + toneClass;
+    $('m-status-text').textContent = animal.status;
+    statusBadge.hidden = false;
+  } else {
+    statusBadge.hidden = true;
+  }
+
+  // Kartlar
+  document.querySelectorAll('[data-animal-only]').forEach(card => { card.hidden = isStation; });
+  $('m-station-card').hidden = !isStation;
+
+  const feedBtn = $('feed-animal-btn');
+  const lastFedEl = $('m-last-fed');
+  feedBtn.textContent = '';
+  if (isStation) {
+    setText('m-station-state', animal.stationState, 'Bilinmiyor');
+    feedBtn.append(icon('fa-solid fa-rotate'), ' Suyu/Mamayı Tazeledim');
+    feedBtn.className = 'submit-btn btn-blue';
+    $('m-notes-card').hidden = true;
+    $('m-links-box').hidden = true;
+  } else {
+    setText('m-gender', animal.gender, 'Bilinmiyor');
+    setText('m-age', animal.age, 'Bilinmiyor');
+    setText('m-health', animal.health);
+    setText('m-vaccine', animal.vaccine);
+    feedBtn.append(icon('fa-solid fa-bone'), ' Bugün Mama Verdim');
+    feedBtn.className = 'submit-btn btn-amber';
+
+    const neuteredCard = $('m-neutered-card');
+    const unneutered = isUnneutered(animal);
+    neuteredCard.classList.toggle('status-danger', unneutered);
+    setText('m-neutered', unneutered ? `${animal.neutered} (Dikkat!)` : animal.neutered, 'Bilinmiyor');
+
+    const hasNotes = !!(animal.notes && animal.notes.trim());
+    $('m-notes-card').hidden = !hasNotes;
+    if (hasNotes) setText('m-notes', animal.notes);
+
+    const linksGrid = $('m-links-grid');
+    linksGrid.textContent = '';
+    const linkDefs = [
+      [animal.treatmentUrl, 'Tedavi Kaydı', 'fa-solid fa-file-medical'],
+      [animal.receiptUrl, 'Ekstre Kaydı', 'fa-solid fa-receipt'],
+      [animal.photoFolderUrl, 'Fotoğraf Klasörü', 'fa-solid fa-images']
+    ].filter(([url]) => !!url);
+
+    $('m-links-box').hidden = linkDefs.length === 0;
+    linkDefs.forEach(([url, textLabel, iconCls]) => {
+      const a = el('a', 'doc-link');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.append(icon(iconCls), ' ' + textLabel);
+      linksGrid.appendChild(a);
     });
   }
-  
-  const statusGrid = document.querySelector('.status-grid');
-  const feedBtn = document.getElementById('feed-animal-btn');
-  const lastFedEl = document.getElementById('m-last-fed');
-  
-  if (animal.type === 'station') {
-     statusGrid.style.display = 'none';
-     document.getElementById('m-traits').style.display = 'none';
-     feedBtn.innerHTML = '<i class="fa-solid fa-rotate"></i> Suyu/Mamayı Tazeledim';
-     feedBtn.style.backgroundColor = '#3b82f6';
-     if (animal.lastFed) {
-       lastFedEl.textContent = "Son Yenilenme: " + timeAgo(animal.lastFed);
-       lastFedEl.style.color = "var(--primary-color)";
-     } else {
-       lastFedEl.textContent = "Son Yenilenme: Henüz veri yok";
-       lastFedEl.style.color = "var(--text-light)";
-     }
-  } else {
-     statusGrid.style.display = 'grid';
-     document.getElementById('m-traits').style.display = 'flex';
-     feedBtn.innerHTML = '<i class="fa-solid fa-bone"></i> Bugün Mama Verdim';
-     feedBtn.style.backgroundColor = '#f59e0b';
-     if (animal.lastFed) {
-       lastFedEl.textContent = "Son beslenme: " + timeAgo(animal.lastFed);
-       lastFedEl.style.color = "var(--primary-color)";
-     } else {
-       lastFedEl.textContent = "Son beslenme: Henüz veri yok";
-       lastFedEl.style.color = "var(--text-light)";
-     }
-  }
 
-  document.getElementById('m-age').textContent = animal.age || 'Bilinmiyor';
-  document.getElementById('m-location').textContent = animal.location;
-  document.getElementById('m-health').textContent = animal.health;
-  document.getElementById('m-vaccine').textContent = animal.vaccine;
-  document.getElementById('m-neutered').textContent = animal.neutered;
-  
-  const neuteredCard = document.getElementById('m-neutered-card');
-  const isUnneutered = animal.neutered && (animal.neutered === 'Kısırlaştırılmadı' || animal.neutered.toLowerCase().includes('kısırlaştırılmadı'));
-  
-  if (isUnneutered) {
-    neuteredCard.style.background = '#fef2f2';
-    neuteredCard.style.border = '2px solid #ef4444';
-    neuteredCard.querySelector('i').style.color = '#ef4444';
-    neuteredCard.querySelector('h3').style.color = '#ef4444';
-    document.getElementById('m-neutered').style.color = '#b91c1c';
-    document.getElementById('m-neutered').style.fontWeight = 'bold';
-    document.getElementById('m-neutered').textContent = 'Kısırlaştırılmadı (DİKKAT!)';
-  } else {
-    neuteredCard.style.background = 'var(--card-bg)';
-    neuteredCard.style.border = 'none';
-    neuteredCard.querySelector('i').style.color = 'var(--primary-color)';
-    neuteredCard.querySelector('h3').style.color = 'var(--text-dark)';
-    document.getElementById('m-neutered').style.color = 'var(--text-light)';
-    document.getElementById('m-neutered').style.fontWeight = 'normal';
-  }
-  
-  // Sahiplendirme Rozetleri ve İletişim Bilgileri
-  const badge = document.getElementById('m-adopt-badge');
-  const contactCard = document.getElementById('m-adopt-card');
-  
-  if (animal.isAdoptable) {
-    badge.style.display = 'flex';
-    contactCard.style.display = 'block';
-    document.getElementById('m-contact').textContent = animal.contact || 'Belirtilmedi';
-  } else {
-    badge.style.display = 'none';
-    contactCard.style.display = 'none';
-  }
-  
-  // QR Kodu İşlemleri (API Bağlantısı ve Buton Reset)
-  const qrBtn = document.getElementById('generate-qr-btn');
-  const qrImg = document.getElementById('m-qr-img');
-  const qrHelp = document.getElementById('m-qr-help');
-  
-  qrImg.style.display = 'none'; // Eski QR'ı gizle
-  qrHelp.style.display = 'none';
-  
-  // EventListener'ı sıfırlamak için klon yapısı (Birden fazla basmayı engeller)
-  const newQrBtn = qrBtn.cloneNode(true);
-  qrBtn.parentNode.replaceChild(newQrBtn, qrBtn);
-  
-  newQrBtn.addEventListener('click', () => {
-    // API'ye gönderilecek kimlik metni
-    const qrData = encodeURIComponent(`Kampüs Patileri: ${animal.name} (${animal.location})`);
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&color=111827&bgcolor=ffffff&qzone=1&margin=0&data=${qrData}`;
-    qrImg.style.display = 'block';
-    qrHelp.style.display = 'block';
-  });
+  const label = isStation ? 'Son yenilenme' : 'Son beslenme';
+  lastFedEl.textContent = `${label}: ${animal.lastFed ? timeAgo(animal.lastFed) : 'Henüz veri yok'}`;
+  lastFedEl.classList.toggle('fresh', !!animal.lastFed);
 
-  openModal(detailModal);
+  // İletişim
+  const showContact = !isStation && animal.isAdoptable;
+  $('m-adopt-card').hidden = !showContact;
+  if (showContact) setText('m-contact', animal.contact);
+
+  // QR sıfırla
+  $('m-qr-img').hidden = true;
+  $('m-qr-img').removeAttribute('src');
+  $('m-qr-help').hidden = true;
+
+  openModal($('animal-modal'));
 }

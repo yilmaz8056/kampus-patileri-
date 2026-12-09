@@ -1,7 +1,9 @@
-const CACHE_NAME = 'kampus-kedileri-v6.2';
+const CACHE_NAME = 'kampus-patileri-v8.0';
 const urlsToCache = [
+  './',
   './index.html',
   './style.css',
+  './cats-data.js',
   './main.js',
   './manifest.json',
   './icon-logo.png'
@@ -10,44 +12,47 @@ const urlsToCache = [
 self.addEventListener('install', event => {
   self.skipWaiting(); // Yeni versiyonu beklemeden hemen kur
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => {
-        return cache.addAll(urlsToCache);
-      })
+    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
   );
 });
 
 // Eski Önbellekleri Temizle
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
+    caches.keys()
+      .then(names => Promise.all(
+        names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name))
+      ))
+      .then(() => self.clients.claim()) // Kontrolü anında ele al
   );
-  self.clients.claim(); // Kontrolü anında ele al
 });
 
 // NETWORK FIRST (Önce İnternet, Çalışmazsa Önbellek)
 self.addEventListener('fetch', event => {
+  const request = event.request;
+
+  // Yalnızca http(s) GET istekleri önbelleğe alınabilir
+  if (request.method !== 'GET' || !request.url.startsWith('http')) return;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(request)
       .then(response => {
-        // Eğer ağ isteği başarılıysa, cevabın kopyasını önbelleğe atıp kaydet (Güncel kalsın)
-        const responseClone = response.clone();
-        caches.open(CACHE_NAME).then(cache => {
-          cache.put(event.request, responseClone);
-        });
+        // Tam (200) veya opak (CDN/görsel) yanıtları sakla; 206 vb. saklanamaz
+        if (response && (response.status === 200 || response.type === 'opaque')) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+        }
         return response;
       })
-      .catch(() => {
-        // Eğer internet yoksa veya ağ çöktüyse önbellekteki (cache) veriyi sun
-        return caches.match(event.request);
+      .catch(async () => {
+        // İnternet yoksa önbellekten sun (?v=... sorgu parametresini yok say)
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          const page = await caches.match('./index.html');
+          if (page) return page;
+        }
+        return Response.error();
       })
   );
 });
