@@ -1,6 +1,25 @@
 // Pillar 2: Tek Parça İskeletli (SkinnedMesh) Omurga & Kuyruk + Analitik 2-Kemikli Pati/Ayak IK
 import * as THREE from '../../vendor/three/build/three.module.min.js';
 
+const _registeredSkeletons = [];
+function registerSkeleton(mesh, skeleton) {
+  if (mesh && skeleton) _registeredSkeletons.push({ mesh, skeleton });
+}
+
+export function syncRegisteredSkeletons() {
+  for (let i = 0; i < _registeredSkeletons.length; i++) {
+    const entry = _registeredSkeletons[i];
+    let cur = entry.mesh;
+    let vis = true;
+    while (cur) {
+      if (!cur.visible) { vis = false; break; }
+      cur = cur.parent;
+    }
+    if (!vis) continue;
+    entry.skeleton.update();
+  }
+}
+
 // ---------- Yontulmuş Anatomik Evcil Kedi Kafatası & Namlu Geometrisi (Tek Parça!) ----------
 export function createSculptedCatHeadGeometry(roundHead = false) {
   const g = new THREE.SphereGeometry(1, 36, 28);
@@ -167,6 +186,7 @@ export function createSkinnedCatTorso(furMat, chub = 1.0, createShellsFn = null)
   const skeleton = new THREE.Skeleton([pelvis, waist, chest, neck]);
   mesh.add(pelvis);
   mesh.bind(skeleton);
+  registerSkeleton(mesh, skeleton);
 
   const shells = [];
   if (typeof createShellsFn === 'function') {
@@ -177,7 +197,7 @@ export function createSkinnedCatTorso(furMat, chub = 1.0, createShellsFn = null)
       sh.receiveShadow = true;
       sh.frustumCulled = false;
       sh.userData.aoSkip = true;
-      sh.bind(skeleton);
+      sh.bind(skeleton, mesh.bindMatrix);
       shells.push(sh);
     }
   }
@@ -297,6 +317,7 @@ export function createSkinnedCatNeck(furMat, chub = 1.0, createShellsFn = null) 
   const skeleton = new THREE.Skeleton([root, mid, head]);
   mesh.add(root);
   mesh.bind(skeleton);
+  registerSkeleton(mesh, skeleton);
 
   const shells = [];
   if (typeof createShellsFn === 'function') {
@@ -307,7 +328,7 @@ export function createSkinnedCatNeck(furMat, chub = 1.0, createShellsFn = null) 
       sh.receiveShadow = true;
       sh.frustumCulled = false;
       sh.userData.aoSkip = true;
-      sh.bind(skeleton);
+      sh.bind(skeleton, mesh.bindMatrix);
       shells.push(sh);
     }
   }
@@ -398,6 +419,7 @@ export function createSkinnedCatTail(tailMat, createShellsFn = null) {
   const skeleton = new THREE.Skeleton(bones);
   mesh.add(bones[0]);
   mesh.bind(skeleton);
+  registerSkeleton(mesh, skeleton);
 
   const shells = [];
   if (typeof createShellsFn === 'function') {
@@ -408,7 +430,7 @@ export function createSkinnedCatTail(tailMat, createShellsFn = null) {
       sh.receiveShadow = true;
       sh.frustumCulled = false;
       sh.userData.aoSkip = true;
-      sh.bind(skeleton);
+      sh.bind(skeleton, mesh.bindMatrix);
       shells.push(sh);
     }
   }
@@ -607,6 +629,7 @@ export function createSkinnedCatLeg(legMat, { front = true, side = 1, legH = 0.3
   const skeleton = new THREE.Skeleton([hip, knee]);
   mesh.add(hip);
   mesh.bind(skeleton);
+  registerSkeleton(mesh, skeleton);
 
   const shells = [];
   if (typeof createShellsFn === 'function') {
@@ -616,7 +639,7 @@ export function createSkinnedCatLeg(legMat, { front = true, side = 1, legH = 0.3
       sh.receiveShadow = true;
       sh.frustumCulled = false;
       sh.userData.aoSkip = true;
-      sh.bind(skeleton);
+      sh.bind(skeleton, mesh.bindMatrix);
       shells.push(sh);
     }
   }
@@ -680,6 +703,7 @@ export function createSkinnedStudentLimb(mat, { len1 = 0.42, len2 = 0.40, rTop =
   const skeleton = new THREE.Skeleton([b0, b1]);
   mesh.add(b0);
   mesh.bind(skeleton);
+  registerSkeleton(mesh, skeleton);
 
   return { b0, b1, mesh, skeleton };
 }

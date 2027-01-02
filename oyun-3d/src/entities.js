@@ -945,6 +945,7 @@ export class Entities {
 
     // 1) Mamalar
     const d = this._dummy;
+    let anyFlying = false;
     for (const k of this.kibbles) {
       if (!k.active) {
         k.respawn -= dt;
@@ -983,6 +984,7 @@ export class Entities {
         callbacks.onKibble(k);
         continue;
       }
+      if (k.flying) anyFlying = true;
       const bob = k.flying ? 0 : Math.sin(t * 3.2 + k.phase) * 0.08;
       d.position.set(k.x, k.y + bob, k.z);
       d.rotation.set(0.3, t * 2.2 + k.phase, 0.2);
@@ -990,7 +992,7 @@ export class Entities {
       d.updateMatrix();
       this.kibbleMesh.setMatrixAt(k.i, d.matrix);
     }
-    if (!this._isMob || (this._animTick % 2 === 0)) {
+    if (!this._isMob || anyFlying || (this._animTick % 2 === 0)) {
       this.kibbleMesh.instanceMatrix.needsUpdate = true;
     }
 

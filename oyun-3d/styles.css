@@ -1826,3 +1826,48 @@ kbd {
     min-height: 38px;
   }
 }
+
+/* v88.0 Mobil HUD Katman Ayrımı & Kayma Butonu Vurgusu */
+.tbtn-crouch.slide-ready {
+  background: rgba(14, 165, 233, 0.90);
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+}
+
+@media (pointer: coarse), (max-width: 780px) {
+  .hud-warning {
+    top: calc(11.4rem + var(--safe-t));
+    font-size: 0.76rem;
+    padding: 0.34rem 0.78rem;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .compass-pill { top: calc(11.6rem + var(--safe-t)); }
+  .event-pill { top: calc(13.4rem + var(--safe-t)); }
+  .zone-banner { top: calc(15.2rem + var(--safe-t)); }
+  .charge-bar {
+    bottom: calc(5.8rem + var(--safe-b));
+    font-size: 0.72rem;
+    padding: 0.24rem 0.62rem;
+  }
+  .zoomies-bar {
+    bottom: calc(14.2rem + var(--safe-b));
+    font-size: 0.76rem;
+    padding: 0.32rem 0.74rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .compass-pill { top: calc(11.6rem + var(--safe-t)); }
+  .event-pill { top: calc(13.4rem + var(--safe-t)); }
+  .zone-banner { top: calc(15.2rem + var(--safe-t)); }
+}
+
+@media (max-height: 500px) and (pointer: coarse) {
+  .hud-warning { top: calc(2.4rem + var(--safe-t)); }
+  .event-pill { top: calc(0.6rem + var(--safe-t)); }
+  .compass-pill { top: calc(2.6rem + var(--safe-t)); }
+  .zone-banner { top: calc(4.4rem + var(--safe-t)); }
+  .charge-bar { bottom: calc(2.4rem + var(--safe-b)); }
+  .zoomies-bar { bottom: calc(4.6rem + var(--safe-b)); }
+}

@@ -4,6 +4,7 @@ import { CatRig } from './catModel.js';
 import { YUVA } from './config.js';
 import { ProParkourSystem } from './systems/proParkour.js';
 import { FlowEngine } from './systems/flowEngine.js';
+import { isMobileDevice } from './engine/rendererBackend.js';
 
 export class Player {
   constructor(scene, camera, world, audio, particles, bus = null) {
@@ -472,8 +473,8 @@ export class Player {
     window.addEventListener('pointermove', (e) => {
       if (!pointers.has(e.pointerId)) return;
       const prev = pointers.get(e.pointerId);
-      const dx = e.clientX - prev.x;
-      const dy = e.clientY - prev.y;
+      const dx = THREE.MathUtils.clamp(e.clientX - prev.x, -90, 90);
+      const dy = THREE.MathUtils.clamp(e.clientY - prev.y, -90, 90);
       prev.x = e.clientX;
       prev.y = e.clientY;
 
@@ -809,15 +810,16 @@ export class Player {
       const targetYaw = Math.atan2(moveX, moveZ);
       const diff = ((targetYaw - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       const prevYaw = this.yaw;
-      this.yaw += diff * Math.min(1, dt * 13);
-      this.turnRate = THREE.MathUtils.clamp((this.yaw - prevYaw) / Math.max(dt, 0.001), -4, 4);
+      this.yaw += diff * (1 - Math.exp(-dt * 13));
+      const rawTurn = THREE.MathUtils.clamp((this.yaw - prevYaw) / Math.max(dt, 0.001), -4, 4);
+      this.turnRate += (rawTurn - this.turnRate) * (1 - Math.exp(-dt * 14));
 
-      if (!this.dragging && Math.abs(ix) > 0.2) this.camYaw -= ix * dt * 0.72;
+      if (!this.dragging && Math.abs(ix) > 0.2) this.camYaw -= ix * dt * (isMobileDevice() ? 1.12 : 0.72);
     } else {
       const f = Math.exp(-drag * dt);
       this.vel.x *= f;
       this.vel.z *= f;
-      this.turnRate *= 0.85;
+      this.turnRate *= Math.exp(-dt * 10);
     }
 
     if (this.abilityCooldown > 0) this.abilityCooldown = Math.max(0, this.abilityCooldown - dt);
@@ -1423,7 +1425,7 @@ export class Player {
     const rightZ = -Math.sin(this.camYaw);
     const leadTgtX = THREE.MathUtils.clamp(this.vel.x * 0.065, -0.68, 0.68);
     const leadTgtZ = THREE.MathUtils.clamp(this.vel.z * 0.065, -0.68, 0.68);
-    const leadDamp = Math.min(1, dt * 6);
+    const leadDamp = 1 - Math.exp(-dt * 6);
     this._camLeadX += (leadTgtX - this._camLeadX) * leadDamp;
     this._camLeadZ += (leadTgtZ - this._camLeadZ) * leadDamp;
     this._camLandDip *= Math.exp(-dt * 9);
@@ -1432,7 +1434,7 @@ export class Player {
       this.pos.y + yOff + this._camLandDip,
       this.pos.z + rightZ * sideOff + this._camLeadZ
     );
-    this.camTarget.lerp(target, Math.min(1, dt * 14));
+    this.camTarget.lerp(target, 1 - Math.exp(-dt * 14));
 
     const cosP = Math.cos(this.camPitch), sinP = Math.sin(this.camPitch);
     const dir = this._tmpV2.set(Math.sin(this.camYaw) * cosP, sinP, Math.cos(this.camYaw) * cosP);
@@ -1443,12 +1445,12 @@ export class Player {
     const hits = this.raycaster.intersectObjects(this.world.cameraBlockers, false);
     if (hits.length && hits[0].distance < dist) dist = Math.max(1.3, hits[0].distance - 0.35);
     const pullRate = dist < this._camDistSmooth ? 18 : 6;
-    this._camDistSmooth += (dist - this._camDistSmooth) * Math.min(1, dt * pullRate);
+    this._camDistSmooth += (dist - this._camDistSmooth) * (1 - Math.exp(-dt * pullRate));
     dist = this._camDistSmooth;
 
     const desired = this._tmpV3.copy(this.camTarget).addScaledVector(dir, dist);
     if (desired.y < 0.45) desired.y = 0.45;
-    this.camCurrent.lerp(desired, Math.min(1, dt * 12));
+    this.camCurrent.lerp(desired, 1 - Math.exp(-dt * 12));
 
     this.camera.position.copy(this.camCurrent);
     if (this.shake > 0.005) {
@@ -1460,7 +1462,7 @@ export class Player {
     const hSpdC = Math.hypot(this.vel.x, this.vel.z);
     const wrRoll = this.wallRun ? this.wallRun.side * 0.075 : 0;
     const wantRoll = (hSpdC > 4.5 ? THREE.MathUtils.clamp(-this.turnRate * 0.011, -0.032, 0.032) : 0) + wrRoll;
-    this.camRoll += (wantRoll - this.camRoll) * Math.min(1, dt * 8);
+    this.camRoll += (wantRoll - this.camRoll) * (1 - Math.exp(-dt * 8));
     if (Math.abs(this.camRoll) > 0.0005) {
       this.camera.rotateZ(this.camRoll);
     }

@@ -360,7 +360,7 @@ export class PostFX {
     // Mobilde her zaman doğrudan tek geçişli hızlı WebGL çizimi (sifir composer maliyeti)
     if (isMob || !this.composer) {
       this.enabled = false;
-      const mobRawDpr = saver ? 1.0 : q === 'ultra' ? 1.25 : q === 'high' ? 1.15 : 1.0;
+      const mobRawDpr = saver ? 1.2 : q === 'ultra' ? 1.5 : q === 'high' ? 1.35 : 1.2;
       this._baseDpr = Math.min(window.devicePixelRatio || 1, mobRawDpr);
       this.renderer.setPixelRatio(this._baseDpr);
       this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -427,12 +427,15 @@ export class PostFX {
     if (this.cinema) this.cinema.uniforms.uResolution.value.set(w * pr, h * pr);
   }
 
-  getMobileCssFilter(fx) {
+  getMobileCssFilter(fx, zoomies = 0) {
     if (fx && fx.photoFilter) {
       return MOBILE_PHOTO_FILTERS[fx.photoFilter] || '';
     }
     if (fx && fx.sense > 0.05) {
       return 'contrast(1.08) saturate(1.20) sepia(0.12)';
+    }
+    if (zoomies > 0.05) {
+      return 'saturate(1.22) contrast(1.06)';
     }
     return '';
   }
@@ -444,10 +447,21 @@ export class PostFX {
   render(t, night = 0, zoomies = 0, fx = null) {
     if (!this.enabled || !this.composer) {
       if (fx && (fx.baseExp !== undefined || fx.lightning)) {
-        const baseExp = fx.baseExp !== undefined ? fx.baseExp : this.renderer.toneMappingExposure;
+        let baseExp = fx.baseExp !== undefined ? fx.baseExp : this.renderer.toneMappingExposure;
+        if (fx.baseExp !== undefined) {
+          if (!this._camDirTmp) this._camDirTmp = new THREE.Vector3();
+          this.camera.getWorldDirection(this._camDirTmp);
+          const camPitch = -Math.asin(THREE.MathUtils.clamp(this._camDirTmp.y, -1, 1));
+          baseExp = computeAutoExposure(fx.dt || 0.016, this._expState, {
+            night,
+            cloud: fx.cloud || 0.16,
+            camPitch,
+            baseExp: fx.baseExp
+          });
+        }
         this.renderer.toneMappingExposure = baseExp + (fx.lightning ? fx.lightning * 0.55 : 0);
       }
-      const nextCss = this.getMobileCssFilter(fx);
+      const nextCss = this.getMobileCssFilter(fx, zoomies);
       if (nextCss !== this._appliedCssFilter) {
         this._appliedCssFilter = nextCss;
         if (this.renderer && this.renderer.domElement) {

@@ -327,7 +327,15 @@ export class UI {
       tb.hidden = true;
     }
     const tc = $('tbtn-crouch');
-    if (tc) tc.classList.toggle('active', !!player.isStealth);
+    if (tc) {
+      const hSpdBtn = Math.hypot(player.vel.x, player.vel.z);
+      const slideReady = Boolean(player.grounded && !player.crouching && hSpdBtn > 6.2 && player.slideCooldown <= 0);
+      tc.classList.toggle('active', !!player.isStealth);
+      tc.classList.toggle('slide-ready', slideReady);
+      const tcSm = tc.querySelector('small');
+      const tcWant = slideReady ? 'Kay!' : 'Sinsi';
+      if (tcSm && tcSm.textContent !== tcWant) tcSm.textContent = tcWant;
+    }
     const ta = $('tbtn-ability');
     if (ta) {
       const cd = Math.ceil(player.abilityCooldown || 0);
@@ -392,10 +400,6 @@ export class UI {
   // ---------- Dünya içi etiketler (kedi isimleri, açlık durumu & öğrenci konuşma balonları) ----------
   updateWorldLabels(camera, player, entities, living = null) {
     const isMob = isMobileDevice();
-    if (isMob) {
-      this._lblTick = (this._lblTick + 1) % 2;
-      if (this._lblTick !== 0) return;
-    }
     const maxDist = isMob ? 16 : 22;
     const container = $('world-labels');
     const W = window.innerWidth, H = window.innerHeight;
@@ -798,8 +802,14 @@ export class UI {
       const d = Math.hypot(dx, dy);
       if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      this.h.onTouchMove(dx / maxR, dy / maxR);
-      const wantSprint = d > maxR * 0.82;
+      const dead = maxR * 0.10;
+      if (d <= dead) {
+        this.h.onTouchMove(0, 0);
+      } else {
+        const norm = Math.min(1, (d - dead) / Math.max(1, maxR - dead));
+        this.h.onTouchMove((dx / d) * norm, (dy / d) * norm);
+      }
+      const wantSprint = autoSprint ? d > maxR * 0.72 : d > maxR * 0.84;
       if (wantSprint !== autoSprint) {
         autoSprint = wantSprint;
         joy.classList.toggle('sprinting', autoSprint);

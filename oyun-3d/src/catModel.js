@@ -327,6 +327,7 @@ export class CatRig {
     const skinnedBody = createSkinnedCatTorso(furMat, this.chub, () => makeShellMats({ map: bodyTex }, 1.0, true));
     const bodyMesh = skinnedBody.mesh;
     this.spineBones = skinnedBody.bones;
+    this.skeletons = [skinnedBody.skeleton];
     this.torso.add(bodyMesh);
     for (const sh of skinnedBody.shells) this.torso.add(sh);
     this.bodyMesh = bodyMesh;
@@ -348,6 +349,7 @@ export class CatRig {
     chestBone.add(this.neckHolder);
     const skinnedNeck = createSkinnedCatNeck(furMat, this.chub, () => makeShellMats({ map: bodyTex }, 0.50));
     this.neckBones = skinnedNeck.bones;
+    this.skeletons.push(skinnedNeck.skeleton);
     this.neckHolder.add(skinnedNeck.mesh);
     for (const sh of skinnedNeck.shells) this.neckHolder.add(sh);
     this.neckMesh = skinnedNeck.mesh;
@@ -678,6 +680,7 @@ export class CatRig {
       }
 
       this.legs.push({ hip: skLeg.hip, knee: skLeg.knee, holder, front: lp.front, side: Math.sign(lp.x), baseY: 0, homeY: hipY, localX: lp.x, localZ: lp.z });
+      this.skeletons.push(skLeg.skeleton);
     }
 
     // Kuyruk kökü yumuşak geçiş kapağı (pelvis kemiğine bağlı -> sıfır ayrılma!)
@@ -694,6 +697,7 @@ export class CatRig {
     for (const sh of skinnedTail.shells) this.tailHolder.add(sh);
     pelvisBone.add(this.tailHolder);
     this.tailSegs = skinnedTail.bones;
+    this.skeletons.push(skinnedTail.skeleton);
     this.bentTail = !!look.bentTail;
     this._tailLiftSmooth = 0.48;
 
@@ -713,8 +717,17 @@ export class CatRig {
     this.flipAngle = 0;
     this.headYaw = 0;
     this.headPitch = 0;
+    this._bodyRollSmooth = 0;
     this.tailSwaySpring = 0;
     this.tailSwayVel = 0;
+  }
+
+  syncSkeletons() {
+    if (!this.skeletons || !this.root.visible) return;
+    this.root.updateMatrixWorld(true);
+    for (let i = 0; i < this.skeletons.length; i++) {
+      this.skeletons[i].update();
+    }
   }
 
   setEnvLook(wetness = 0, night = 0) {
@@ -779,8 +792,13 @@ export class CatRig {
     this.phase += dt * gaitFreq;
 
     const k = 120, damp = 14;
-    this.squashVel += ((1 - this.squashY) * k - this.squashVel * damp) * dt;
-    this.squashY += this.squashVel * dt;
+    const steps = dt > 0.025 ? 2 : 1;
+    const sdt = dt / steps;
+    for (let s = 0; s < steps; s++) {
+      this.squashVel += ((1 - this.squashY) * k - this.squashVel * damp) * sdt;
+      this.squashY += this.squashVel * sdt;
+    }
+    this.squashY = THREE.MathUtils.clamp(this.squashY, 0.72, 1.28);
     const invXZ = 1 / Math.sqrt(Math.max(0.55, this.squashY));
     this.bodyPivot.scale.set(invXZ, this.squashY, invXZ);
 
@@ -819,7 +837,9 @@ export class CatRig {
 
     let bodyY = this.baseBodyY;
     let bodyPitch = 0;
-    let bodyRoll = -turnRate * 0.18;
+    const targetRoll = THREE.MathUtils.clamp(-turnRate * 0.11, -0.32, 0.32);
+    this._bodyRollSmooth += (targetRoll - this._bodyRollSmooth) * (1 - Math.exp(-Math.min(dt, 0.05) * 12));
+    let bodyRoll = this._bodyRollSmooth;
     let headPitch = 0;
     let headYaw = 0;
     let tailLift = 0.42;
@@ -841,9 +861,9 @@ export class CatRig {
     } else if (mode === 'walk' || mode === 'run') {
       const isRun = mode === 'run';
       const amp = isRun ? 0.56 : 0.38;
-      const bounce = Math.abs(Math.sin(this.phase)) * (isRun ? 0.08 : 0.028);
+      const bounce = Math.abs(Math.sin(this.phase)) * (isRun ? 0.058 : 0.024);
       bodyY += bounce;
-      bodyPitch = Math.sin(this.phase) * (isRun ? 0.12 : 0.035);
+      bodyPitch = Math.sin(this.phase) * (isRun ? 0.085 : 0.030);
       tailLift = isRun ? 0.34 : 0.72;
       tailSway = isRun ? 0.18 : 0.30;
       for (const l of this.legs) {
@@ -1061,11 +1081,13 @@ export class CatRig {
     const purrVib = purr > 0 ? Math.sin(this.phase * 14) * 0.013 * purr : 0;
     const breathOff = Math.sin(this.phase * 0.9);
     if (this.spineBones) {
-      const spineBend = THREE.MathUtils.clamp(-turnRate * 0.14, -0.24, 0.24);
-      const spineArch = mode === 'run' ? Math.sin(this.phase) * 0.08 : mode === 'stretch' ? -0.14 : mode === 'crouch' ? -0.05 : 0;
-      this.spineBones.waist.rotation.y += (spineBend - this.spineBones.waist.rotation.y) * Math.min(1, dt * 10);
-      this.spineBones.waist.rotation.x += (spineArch - this.spineBones.waist.rotation.x) * Math.min(1, dt * 10);
-      this.spineBones.chest.rotation.y += (spineBend * 0.65 - this.spineBones.chest.rotation.y) * Math.min(1, dt * 10);
+      const spDamp = 1 - Math.exp(-Math.min(dt, 0.05) * 14);
+      const archDamp = 1 - Math.exp(-Math.min(dt, 0.05) * 18);
+      const spineBend = THREE.MathUtils.clamp(-turnRate * 0.11, -0.20, 0.20);
+      const spineArch = mode === 'run' ? Math.sin(this.phase) * 0.055 : mode === 'stretch' ? -0.14 : mode === 'crouch' ? -0.05 : 0;
+      this.spineBones.waist.rotation.y += (spineBend - this.spineBones.waist.rotation.y) * spDamp;
+      this.spineBones.waist.rotation.x += (spineArch - this.spineBones.waist.rotation.x) * archDamp;
+      this.spineBones.chest.rotation.y += (spineBend * 0.65 - this.spineBones.chest.rotation.y) * spDamp;
       // Bağlı bacak ve başı esnetmeden yumuşak göğüs nefes hareketi
       this.spineBones.chest.position.y = breathOff * 0.0045;
       this.spineBones.chest.rotation.x = breathOff * 0.014;
@@ -1094,11 +1116,17 @@ export class CatRig {
       headYaw += THREE.MathUtils.clamp(lookTarget.yaw, -0.68, 0.68);
       headPitch += THREE.MathUtils.clamp(lookTarget.pitch, -0.38, 0.42);
     }
+    const fastStabilize = mode === 'run' || mode === 'wallrun' || mode === 'pounce' || mode === 'slide';
+    if (fastStabilize) {
+      headPitch -= (bodyPitch + (this.spineBones ? this.spineBones.waist.rotation.x : 0)) * 0.52;
+    }
     headYaw = THREE.MathUtils.clamp(headYaw, -0.72, 0.72);
     headPitch = THREE.MathUtils.clamp(headPitch, -0.42, 0.74);
-    this.headYaw += (headYaw - this.headYaw) * Math.min(1, dt * 10);
-    this.headPitch += (headPitch - this.headPitch) * Math.min(1, dt * 10);
-    const headRoll = purr > 0 ? Math.sin(this.phase * 3) * 0.1 : 0;
+    const hDamp = 1 - Math.exp(-Math.min(dt, 0.05) * 14);
+    this.headYaw += (headYaw - this.headYaw) * hDamp;
+    this.headPitch += (headPitch - this.headPitch) * hDamp;
+    let headRoll = purr > 0 ? Math.sin(this.phase * 3) * 0.1 : 0;
+    if (fastStabilize) headRoll -= this._bodyRollSmooth * 0.38;
     if (this.spineBones && this.spineBones.neck) {
       this.spineBones.neck.rotation.set(this.headPitch * 0.28, this.headYaw * 0.28, headRoll * 0.25);
     }
@@ -1119,10 +1147,13 @@ export class CatRig {
     }
 
     // Yaylı denge kuyruğu fiziği (yumuşak kök geçişli S-eğrisi & dönüş dengesi!)
-    this._tailLiftSmooth = this._tailLiftSmooth === undefined ? tailLift : (this._tailLiftSmooth + (tailLift - this._tailLiftSmooth) * Math.min(1, dt * 8));
+    this._tailLiftSmooth = this._tailLiftSmooth === undefined ? tailLift : (this._tailLiftSmooth + (tailLift - this._tailLiftSmooth) * (1 - Math.exp(-Math.min(dt, 0.05) * 8)));
     const targetTailBend = THREE.MathUtils.clamp(-turnRate * 0.22, -0.48, 0.48);
-    this.tailSwayVel += ((targetTailBend - this.tailSwaySpring) * 42 - this.tailSwayVel * 7.5) * dt;
-    this.tailSwaySpring += this.tailSwayVel * dt;
+    for (let s = 0; s < steps; s++) {
+      this.tailSwayVel += ((targetTailBend - this.tailSwaySpring) * 42 - this.tailSwayVel * 7.5) * sdt;
+      this.tailSwaySpring += this.tailSwayVel * sdt;
+    }
+    this.tailSwaySpring = THREE.MathUtils.clamp(this.tailSwaySpring, -0.75, 0.75);
 
     const aeroTrail = mode === 'run' || mode === 'pounce' || mode === 'slide';
     for (let i = 0; i < this.tailSegs.length; i++) {

@@ -13,7 +13,7 @@ export function createAdaptiveRenderer(canvas) {
   const isMob = isMobileDevice();
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: !isMob,
+    antialias: true,
     powerPreference: isMob ? 'default' : 'high-performance',
     preserveDrawingBuffer: false
   });

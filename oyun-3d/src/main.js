@@ -12,6 +12,7 @@ import { Player } from './player.js';
 import { Entities } from './entities.js';
 import { CatRig, updateFurSunColor } from './catModel.js';
 import { updateCharacterLighting } from './engine/characterMaterials.js';
+import { syncRegisteredSkeletons } from './engine/characterRigIK.js';
 import { UI } from './ui.js';
 import { EventBus } from './engine/eventBus.js';
 import { SaveStore } from './engine/saveStore.js';
@@ -157,6 +158,9 @@ class Game {
 
     const isMobInit = isMobileDevice();
     this.scene = new THREE.Scene();
+    this.scene.onBeforeRender = () => {
+      syncRegisteredSkeletons();
+    };
     this.camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.15, isMobInit ? 260 : 950);
 
     // Dünya inşası
@@ -719,7 +723,7 @@ class Game {
     updateRenderTelemetry(this.renderInfo, {
       isMobile: isMob,
       batterySaver: saver,
-      targetFps: saver ? 30 : (isMob ? 45 : 60)
+      targetFps: saver ? 30 : 60
     });
   }
 
@@ -1025,9 +1029,9 @@ class Game {
     if (isIdleScreen) {
       if (this._pauseRendered) minFrameMs = 250;
     } else if (saver) {
-      minFrameMs = (this.screen === 'menu' || this.screen === 'select') ? 41.0 : 32.5; // ~24 / 30 FPS
+      minFrameMs = (this.screen === 'menu' || this.screen === 'select') ? 40.0 : 30.0; // temiz 30 FPS kilit
     } else if (isMob) {
-      minFrameMs = (this.screen === 'menu' || this.screen === 'select') ? 32.5 : 21.5; // ~30 / 45 FPS
+      minFrameMs = (this.screen === 'menu' || this.screen === 'select') ? 30.0 : 15.0; // 60Hz akıcı / 120Hz'de 60 FPS tavan
     }
     if (minFrameMs > 0 && this._lastRenderT > 0 && (now - this._lastRenderT) < minFrameMs) {
       return;
@@ -1060,8 +1064,8 @@ class Game {
         const avg = this._drsFpsSum / this._drsFpsCnt;
         if (this.screen === 'play' && this.postfx && this.postfx.setDynamicScale) {
           const curScale = this.postfx._dynScale || 1.0;
-          const loTarget = saver ? 22 : (isMob ? 34 : 48);
-          const hiTarget = saver ? 28 : (isMob ? 43 : 57);
+          const loTarget = saver ? 24 : (isMob ? 36 : 48);
+          const hiTarget = saver ? 28 : (isMob ? 50 : 57);
           if (avg < loTarget && curScale > 0.78) this.postfx.setDynamicScale(Math.max(0.78, curScale - 0.08));
           else if (avg > hiTarget && curScale < 1.0) this.postfx.setDynamicScale(Math.min(1.0, curScale + 0.06));
         }
