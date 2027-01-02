@@ -39,7 +39,7 @@ export function enhancePhotorealMaterial(mat, opts = {}) {
   mat.userData._pbrEnhanced = true;
 
   const prevCompile = mat.onBeforeCompile;
-  const cacheKey = `pbr_v53_${groundAO}_${macroVar}_${wetDarken}_${wetRough}_${microRough}_${roofMoss}_${rainStreaks}_${barkMoss}_${pomAmt}_${microDetail}_${interiorMapping ? 1 : 0}_${roomW}_${roomH}`;
+  const cacheKey = `pbr_v87_${groundAO}_${macroVar}_${wetDarken}_${wetRough}_${microRough}_${roofMoss}_${rainStreaks}_${barkMoss}_${pomAmt}_${microDetail}_${interiorMapping ? 1 : 0}_${roomW}_${roomH}`;
   const needEmissiveHook = interiorMapping || pomAmt > 0.01;
 
   mat.onBeforeCompile = (sh, renderer) => {
@@ -94,7 +94,8 @@ varying vec3 vPbrNormalW;
           float sNoise = sin(vPbrWorld.x * 2.1 + vPbrWorld.z * 2.3) * 0.5 + 0.5;
           float sCol = pow(max(sNoise, 0.0001), 3.0);
           float sBand = 1.0 - smoothstep(0.0, 0.9, fract(vPbrWorld.y / max(uRoomH, 1.5)));
-          diffuseColor.rgb *= 1.0 - sCol * sBand * uRainStreaks * (0.65 + uPbrWetness * 0.55);
+          float sWall = 1.0 - smoothstep(0.35, 0.75, abs(vPbrNormalW.y));
+          diffuseColor.rgb *= 1.0 - sCol * sBand * sWall * uRainStreaks * (0.65 + uPbrWetness * 0.55);
         }
         // Çatı yosunu / liken lekeleri
         if (uRoofMoss > 0.005) {

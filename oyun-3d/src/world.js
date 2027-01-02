@@ -766,7 +766,7 @@ float cobbleHeight(vec2 wp){
               float reflWeight = stoneAmtF * distFade * (
                 puddleF * mix(0.28, 0.88, fresnelF) +
                 (1.0 - puddleF) * uRainWetness * 0.26 * fresnelF +
-                0.065 * (1.0 - uRainWetness) * fresnelF
+                0.065 * smoothstep(0.04, 0.16, uRainWetness) * (1.0 - uRainWetness) * fresnelF
               );
               if (reflWeight > 0.006) {
                 vec2 rUv = (vReflClip.xy / vReflClip.w) * 0.5 + 0.5;

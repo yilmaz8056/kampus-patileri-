@@ -56,10 +56,10 @@ export class Entities {
       [60, 52], [74, 54], [-18, -36], [28, -22]
     ];
     const leafGeo = new THREE.CircleGeometry(0.46, 7).rotateX(-Math.PI / 2);
-    const leafMat = new THREE.MeshStandardMaterial({
-      color: '#c26a23', roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide
-    });
     const tints = ['#d97706', '#b45309', '#9a3412', '#ca8a04', '#dc2626'];
+    const leafMats = tints.map((c) => new THREE.MeshStandardMaterial({
+      color: c, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide
+    }));
     for (let s = 0; s < spots.length; s++) {
       const [x, z] = spots[s];
       const y = this.world.physics.topAt(x, z) + 0.025;
@@ -68,13 +68,12 @@ export class Entities {
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + s * 0.6;
         const r = i === 0 ? 0.08 : 0.36 + (i % 2) * 0.18;
-        const m = new THREE.Mesh(leafGeo, leafMat);
+        const m = new THREE.Mesh(leafGeo, leafMats[(s + i) % leafMats.length]);
         m.position.set(Math.cos(a) * r, i * 0.012, Math.sin(a) * r);
         m.rotation.set((i % 2 ? 0.08 : -0.06), a, (i % 3 ? -0.06 : 0.07));
         m.scale.setScalar(0.8 + (i % 3) * 0.16);
         m.receiveShadow = true;
         m.castShadow = false;
-        if (i === 0) m.material = leafMat;
         grp.add(m);
       }
       grp.userData.tint = tints[s % tints.length];
@@ -205,7 +204,7 @@ export class Entities {
 
       grp.position.set(sp.x, sp.y + 0.58, sp.z);
       this.root.add(grp);
-      this.fishes.push({ grp, x: sp.x, y: sp.y + 0.58, z: sp.z, active: true });
+      this.fishes.push({ grp, baseX: sp.x, baseY: sp.y + 0.58, baseZ: sp.z, x: sp.x, y: sp.y + 0.58, z: sp.z, active: true });
     }
 
     // Kedi Nanesi (Zoomies)
@@ -472,7 +471,10 @@ export class Entities {
       k.active = true; k.respawn = 0; k.flying = false;
       k.x = k.baseX; k.y = k.baseY; k.z = k.baseZ;
     }
-    for (const f of this.fishes) { f.active = true; f.grp.visible = true; }
+    for (const f of this.fishes) {
+      f.active = true; f.x = f.baseX; f.y = f.baseY; f.z = f.baseZ;
+      f.grp.position.set(f.x, f.y, f.z); f.grp.visible = true;
+    }
     for (const n of this.catnips) { n.active = true; n.respawn = 0; n.grp.visible = true; }
     for (const n of this.npcs) {
       n.state = 'hungry'; n.eatTimer = 0; n.purrTimer = 0; n.petCooldown = 0;
@@ -803,7 +805,10 @@ export class Entities {
       // Kabı kedinin önüne koy
       const ang = Math.atan2(player.pos.x - n.x, player.pos.z - n.z);
       n.yaw = ang;
-      n.bowl.position.set(n.x + Math.sin(ang) * 0.52, n.y, n.z + Math.cos(ang) * 0.52);
+      const bx = n.x + Math.sin(ang) * 0.52;
+      const bz = n.z + Math.cos(ang) * 0.52;
+      const by = this.world.physics.groundAt(bx, bz, 0.14, n.y + 0.25);
+      n.bowl.position.set(bx, by, bz);
       n.bowl.visible = true;
       n.rig.triggerSquash(-0.2);
       player.interactAnim = 0.65;
@@ -932,8 +937,11 @@ export class Entities {
       }
     }
     const pPos = player.pos;
-    const bagFull = state.kibble >= player.getBagMax();
-    const magR = 1.95 * player.getMagnetStat() * (state.combo >= 5 ? 1.20 : 1.0);
+    const bagMax = player.getBagMax();
+    let magR = 1.95 * player.getMagnetStat() * (state.combo >= 5 ? 1.20 : 1.0);
+    if (player.catData && player.catData.id === 'limon' && player.superMagnetTimer > 0) {
+      magR = Math.max(magR, 14.0);
+    }
 
     // 1) Mamalar
     const d = this._dummy;
@@ -949,14 +957,24 @@ export class Entities {
           continue;
         }
       }
+      const isFull = state.kibble >= bagMax;
       const dx = pPos.x - k.x, dy = (pPos.y + 0.35) - k.y, dz = pPos.z - k.z;
       const dist = Math.hypot(dx, dy, dz);
-      if (!bagFull && dist < magR) {
+      if (!isFull && dist < magR) {
         k.flying = true;
         const pull = Math.min(1, dt * 13);
         k.x += dx * pull; k.y += dy * pull; k.z += dz * pull;
+      } else if (k.flying) {
+        const ret = Math.min(1, dt * 6);
+        k.x += (k.baseX - k.x) * ret;
+        k.y += (k.baseY - k.y) * ret;
+        k.z += (k.baseZ - k.z) * ret;
+        if (Math.hypot(k.baseX - k.x, k.baseY - k.y, k.baseZ - k.z) < 0.04) {
+          k.x = k.baseX; k.y = k.baseY; k.z = k.baseZ;
+          k.flying = false;
+        }
       }
-      if (!bagFull && dist < 0.72) {
+      if (!isFull && dist < 0.72) {
         k.active = false;
         k.respawn = 55;
         d.scale.setScalar(0); d.updateMatrix();
@@ -979,8 +997,24 @@ export class Entities {
     // 2) Altın Balıklar
     for (const f of this.fishes) {
       if (!f.active) continue;
+      if (player.superMagnetTimer > 0) {
+        const fdx = pPos.x - f.x, fdy = (pPos.y + 0.45) - f.y, fdz = pPos.z - f.z;
+        const fDist = Math.hypot(fdx, fdy, fdz);
+        if (fDist < 6.5) {
+          const pull = Math.min(1, dt * 6);
+          f.x += fdx * pull; f.y += fdy * pull; f.z += fdz * pull;
+        }
+      } else if (Math.hypot(f.baseX - f.x, f.baseY - f.y, f.baseZ - f.z) > 0.02) {
+        const ret = Math.min(1, dt * 5);
+        f.x += (f.baseX - f.x) * ret;
+        f.y += (f.baseY - f.y) * ret;
+        f.z += (f.baseZ - f.z) * ret;
+        if (Math.hypot(f.baseX - f.x, f.baseY - f.y, f.baseZ - f.z) < 0.04) {
+          f.x = f.baseX; f.y = f.baseY; f.z = f.baseZ;
+        }
+      }
       f.grp.rotation.y = t * 1.9;
-      f.grp.position.y = f.y + Math.sin(t * 2.8) * 0.14;
+      f.grp.position.set(f.x, f.y + Math.sin(t * 2.8) * 0.14, f.z);
       if (Math.hypot(pPos.x - f.x, pPos.z - f.z) < 1.05 && Math.abs(pPos.y - (f.y - 0.5)) < 1.1) {
         f.active = false;
         f.grp.visible = false;

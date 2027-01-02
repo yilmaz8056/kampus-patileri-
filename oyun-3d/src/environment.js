@@ -110,6 +110,7 @@ export class Environment {
     const skyMat = createPhysicalSkyMaterial(this.skyUniforms);
     this.skyMesh = new THREE.Mesh(new THREE.SphereGeometry(740, 48, 28), skyMat);
     this.skyMesh.userData.aoSkip = true;
+    this.skyMesh.frustumCulled = false;
     this.scene.add(this.skyMesh);
 
     // Renkli yıldızlar (2200)
@@ -136,7 +137,7 @@ export class Environment {
     sg.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
     this.starUniforms = { uTime: { value: 0 }, uAlpha: { value: 0 } };
     this.stars = new THREE.Points(sg, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, fog: false, blending: THREE.AdditiveBlending,
       uniforms: this.starUniforms,
       vertexShader: `
         attribute vec3 aColor;
@@ -148,8 +149,9 @@ export class Environment {
           vCol = aColor;
           vTw = 0.55 + 0.45 * sin(uTime * 2.4 + aPhase);
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = aSize * (270.0 / -mv.z);
-          gl_Position = projectionMatrix * mv;
+          gl_PointSize = aSize * (270.0 / max(-mv.z, 1.0));
+          vec4 clipPos = projectionMatrix * mv;
+          gl_Position = clipPos.xyww;
         }`,
       fragmentShader: `
         uniform float uAlpha;
@@ -162,6 +164,8 @@ export class Environment {
           gl_FragColor = vec4(vCol * 1.15, a);
         }`
     }));
+    this.stars.frustumCulled = false;
+    this.stars.userData.aoSkip = true;
     this.scene.add(this.stars);
   }
 

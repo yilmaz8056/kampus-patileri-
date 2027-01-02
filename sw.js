@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kampus-patileri-v86.0';
+const CACHE_NAME = 'kampus-patileri-v87.0';
 const TRUSTED_CACHE_HOSTS = new Set([
   self.location.hostname,
   'fonts.googleapis.com',

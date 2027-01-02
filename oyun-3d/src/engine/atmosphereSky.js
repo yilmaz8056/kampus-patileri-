@@ -5,13 +5,15 @@ export function createPhysicalSkyMaterial(skyUniforms) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    depthFunc: THREE.LessEqualDepth,
     fog: false,
     uniforms: skyUniforms,
     vertexShader: `
       varying vec3 vDir;
       void main() {
         vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 clipPos = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position = clipPos.xyww;
       }`,
     fragmentShader: `
       uniform vec3 uTop, uMid, uHor, uSunDir;

@@ -11,6 +11,10 @@ export class PlanarReflector {
     this._pos = new THREE.Vector3();
     this._fwd = new THREE.Vector3();
     this._tgt = new THREE.Vector3();
+    this._clipPoint = new THREE.Vector3();
+    this._clipNormal = new THREE.Vector3();
+    this._clipPlane = new THREE.Vector4();
+    this._clipQ = new THREE.Vector4();
     this._frame = 0;
     this.enabled = false;
     this.isMobile = false;
@@ -61,6 +65,8 @@ export class PlanarReflector {
     if (this.isMobile) {
       if (wetness < 0.15) return false;
       if (this._frame % 3 !== 1) return true;
+    } else if (wetness < 0.04) {
+      return false;
     }
 
     camera.getWorldDirection(this._fwd);
@@ -78,6 +84,31 @@ export class PlanarReflector {
     rc.updateMatrixWorld(true);
 
     this.vpMatrix.multiplyMatrices(rc.projectionMatrix, rc.matrixWorldInverse);
+
+    // Lengyel oblique near-plane clipping (y = -0.02, shader recompilation olmadan yeraltı geometrisini kes)
+    this._clipPoint.set(0, -0.02, 0).applyMatrix4(rc.matrixWorldInverse);
+    this._clipNormal.set(0, 1, 0).transformDirection(rc.matrixWorldInverse).normalize();
+    this._clipPlane.set(
+      this._clipNormal.x,
+      this._clipNormal.y,
+      this._clipNormal.z,
+      -this._clipPoint.dot(this._clipNormal)
+    );
+    const proj = rc.projectionMatrix.elements;
+    this._clipQ.set(
+      (Math.sign(this._clipPlane.x) + proj[8]) / proj[0],
+      (Math.sign(this._clipPlane.y) + proj[9]) / proj[5],
+      -1.0,
+      (1.0 + proj[10]) / proj[14]
+    );
+    const dotQ = this._clipPlane.dot(this._clipQ);
+    if (dotQ > 0.001) {
+      this._clipPlane.multiplyScalar(2.0 / dotQ);
+      proj[2] = this._clipPlane.x;
+      proj[6] = this._clipPlane.y;
+      proj[10] = this._clipPlane.z + 1.0;
+      proj[14] = this._clipPlane.w;
+    }
 
     const prevVis = [];
     for (let i = 0; i < hiddenObjects.length; i++) {

@@ -248,9 +248,8 @@ export class PhotorealAOPass extends Pass {
     this.aoTmpRT = this.aoRT.clone();
     this._frameSeed = 0;
     this._aoFirst = true;
+    this._lastCamPos = new THREE.Vector3().copy(camera.position);
     this._tmpSunV = new THREE.Vector3(0, 0.6, 0.8);
-
-    this.depthOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false });
 
     this.aoMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -415,10 +414,11 @@ export class PhotorealAOPass extends Pass {
       this.blurQuad.render(renderer);
 
       // Motion-vector tabanlı Temporal AO biriktirme (SVGF-lite)
+      const camJumped = this.camera.position.distanceTo(this._lastCamPos) > 2.2;
       this.tAoMat.uniforms.tAO.value = this.blurRT.texture;
       this.tAoMat.uniforms.tHistory.value = this.aoHistRT.texture;
       this.tAoMat.uniforms.tMotionMeta.value = this.mrt.motionMetaTexture;
-      this.tAoMat.uniforms.uReset.value = this._aoFirst ? 1.0 : 0.0;
+      this.tAoMat.uniforms.uReset.value = (this._aoFirst || camJumped) ? 1.0 : 0.0;
       renderer.setRenderTarget(this.aoTmpRT);
       this.tAoQuad.render(renderer);
 
@@ -432,6 +432,7 @@ export class PhotorealAOPass extends Pass {
     this.compMat.uniforms.tDiffuse.value = readBuffer.texture;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.compQuad.render(renderer);
+    this._lastCamPos.copy(this.camera.position);
 
     if (!this.renderToScreen) renderer.setRenderTarget(prevTarget);
   }
@@ -443,7 +444,6 @@ export class PhotorealAOPass extends Pass {
     this.blurRT.dispose();
     this.aoHistRT.dispose();
     this.aoTmpRT.dispose();
-    this.depthOnlyMat.dispose();
     this.aoMat.dispose();
     this.blurMat.dispose();
     this.tAoMat.dispose();

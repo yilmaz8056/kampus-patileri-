@@ -187,6 +187,7 @@ export class ScreenSpaceReflectionPass extends Pass {
     this.needsSwap = true;
     this._frameSeed = 0;
     this._first = true;
+    this._lastCamPos = new THREE.Vector3().copy(camera.position);
 
     const sw = Math.max(160, Math.floor(width * 0.5));
     const sh = Math.max(90, Math.floor(height * 0.5));
@@ -309,7 +310,8 @@ export class ScreenSpaceReflectionPass extends Pass {
       this.tempMat.uniforms.tMotionMeta.value = this.motionMetaTexture;
       this.tempMat.uniforms.uHasMotion.value = 1.0;
     }
-    this.tempMat.uniforms.uReset.value = this._first ? 1.0 : 0.0;
+    const camJumped = this.camera.position.distanceTo(this._lastCamPos) > 2.2;
+    this.tempMat.uniforms.uReset.value = (this._first || camJumped) ? 1.0 : 0.0;
     renderer.setRenderTarget(this.ssrTmpRT);
     this.tempQuad.render(renderer);
 
@@ -317,6 +319,7 @@ export class ScreenSpaceReflectionPass extends Pass {
     renderer.setRenderTarget(this.ssrHistRT);
     this.copyQuad.render(renderer);
     this._first = false;
+    this._lastCamPos.copy(this.camera.position);
 
     this.compMat.uniforms.tSSR.value = this.ssrTmpRT.texture;
     this.compMat.uniforms.tDiffuse.value = readBuffer.texture;
