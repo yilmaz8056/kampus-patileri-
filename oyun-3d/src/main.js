@@ -266,7 +266,7 @@ class Game {
     this.navGrid = new CampusNavGrid(this.world);
     this.entities.navGrid = this.navGrid;
     if (this.world.decals) this.world.decals.buildStaticDecals(this.world);
-    this.weather = new WeatherSystem(this.scene, this.audio, this.particles, this.save.settings.quality);
+    this.weather = new WeatherSystem(this.scene, this.audio, this.particles, this.save.settings.quality, this.world);
     this.entities.weatherRef = this.weather;
     this.living = new LivingWorld(this.scene, this.world, this.audio, this.particles, this.bus);
     this.mischief = new MischiefSystem(this.scene, this.world, this.audio, this.particles, this.bus);
@@ -460,6 +460,7 @@ class Game {
     this.screen = 'menu';
     this.player.activePlay = false;
     this.player.inPhotoMode = false;
+    this.photoFilter = 0;
     if (this.player && this.player.resetInputs) this.player.resetInputs();
     if (this.ui && this.ui.resetTouch) this.ui.resetTouch();
     if (this.player.rig) this.player.rig.root.visible = false;
@@ -643,8 +644,21 @@ class Game {
     const photoFocus = this.player ? this.player.pos : this._focusZero;
     this.postfx.render(this.elapsed, this.env.night, 0, this._buildPostFxParams(photoFocus, 0.016, true));
     const canvas = document.getElementById('game-canvas');
-    if (canvas && canvas.toBlob) {
-      canvas.toBlob((blob) => {
+    let exportCanvas = canvas;
+    const cssFilter = (!this.postfx.enabled && this.postfx.getActiveCssFilter) ? this.postfx.getActiveCssFilter() : '';
+    if (canvas && cssFilter) {
+      const tmp = document.createElement('canvas');
+      tmp.width = canvas.width;
+      tmp.height = canvas.height;
+      const ctx = tmp.getContext('2d');
+      if (ctx) {
+        ctx.filter = cssFilter;
+        ctx.drawImage(canvas, 0, 0);
+        exportCanvas = tmp;
+      }
+    }
+    if (exportCanvas && exportCanvas.toBlob) {
+      exportCanvas.toBlob((blob) => {
         if (!blob) return;
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -654,9 +668,9 @@ class Game {
         setTimeout(() => URL.revokeObjectURL(url), 1500);
         this.ui.toast('Fotoğraf kaydedildi!', 'good');
       }, 'image/png');
-    } else if (canvas) {
+    } else if (exportCanvas) {
       const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png');
+      a.href = exportCanvas.toDataURL('image/png');
       a.download = `kampus-patileri-3d-${Date.now()}.png`;
       a.click();
       this.ui.toast('Fotoğraf kaydedildi!', 'good');
@@ -678,7 +692,7 @@ class Game {
       this.player.sensitivity = s.sens;
       this.player.invertY = s.invertY;
     }
-    if (this.particles) this.particles.snowEnabled = s.snow;
+    if (this.particles && !this.weather) this.particles.snowEnabled = s.snow;
     if (this.particles && this.particles.applyQuality) this.particles.applyQuality(s.quality, saver);
     if (this.weather) {
       this.weather.applyQuality(s.quality, saver);

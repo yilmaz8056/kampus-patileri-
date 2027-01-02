@@ -148,6 +148,7 @@ export class CampusEvents {
       const rad = 2.6 + (i % 2) * 1.8;
       d.x = sp.x + Math.cos(a) * rad;
       d.z = sp.z + Math.sin(a) * rad;
+      this.world.physics.resolve(d, 0.45, 0, 1.2);
       d.y = this.world.physics.groundAt(d.x, d.z, 0.35, 2.2) + 0.55;
       d.active = true;
       d.m.position.set(d.x, d.y, d.z);
@@ -171,12 +172,13 @@ export class CampusEvents {
   }
 
   _pickLaserSpot(px, pz) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 16; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = 3.2 + Math.random() * 6.8;
       const tx = Math.cos(a) * r;
       const tz = Math.sin(a) * r;
       if (tz < -0.5 && Math.abs(tx) < 3.5) continue;
+      if (this.world && this.world.physics && this.world.physics.topAt(tx, tz) > 0.35) continue;
       if (Math.hypot(tx - px, tz - pz) > 3.2) {
         this.laserTarget.x = tx;
         this.laserTarget.z = tz;
@@ -324,17 +326,24 @@ export class CampusEvents {
           this._pickLaserSpot(p.x, p.z);
         } else {
           const spd = 7.4;
-          lp.x += (dx / dist) * spd * dt;
-          lp.z += (dz / dist) * spd * dt;
-          lp.y = this.world.physics.groundAt(lp.x, lp.z, 0.22, 1.8);
+          const nx = lp.x + (dx / dist) * spd * dt;
+          const nz = lp.z + (dz / dist) * spd * dt;
+          if (this.world.physics.topAt(nx, nz) > 0.45) {
+            this.laserPause = 0.08;
+            this._pickLaserSpot(p.x, p.z);
+          } else {
+            lp.x = nx;
+            lp.z = nz;
+            lp.y = this.world.physics.groundAt(lp.x, lp.z, 0.22, 1.8);
+          }
         }
       }
       const catchR = player.pounceTimer > 0 ? 1.55 : 0.95;
       if (Math.hypot(p.x - lp.x, p.z - lp.z) < catchR && Math.abs(p.y - lp.y) < 1.1) {
         this.laserHits++;
         if (this.audio && this.audio.playLaserCatch) this.audio.playLaserCatch(this.laserHits);
-        this.particles.stars(lp.x, 0.2, lp.z, '#ff2442', 10);
-        if (callbacks && callbacks.onEventGate) callbacks.onEventGate(lp.x, 0.3, lp.z, 55);
+        this.particles.stars(lp.x, lp.y + 0.15, lp.z, '#ff2442', 10);
+        if (callbacks && callbacks.onEventGate) callbacks.onEventGate(lp.x, lp.y + 0.25, lp.z, 55);
         if (this.laserHits >= 5) {
           this.particles.confetti(p.x, p.y + 0.8, p.z, 36);
           this._finishEvent(true, callbacks, 320);

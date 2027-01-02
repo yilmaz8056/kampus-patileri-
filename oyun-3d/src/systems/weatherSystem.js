@@ -13,11 +13,12 @@ const RAIN_COUNT = 1200;
 const SPLASH_COUNT = 36;
 
 export class WeatherSystem {
-  constructor(scene, audio, particles, quality = 'ultra') {
+  constructor(scene, audio, particles, quality = 'ultra', world = null) {
     this.scene = scene;
     this.audio = audio;
     this.particles = particles;
     this.quality = quality;
+    this.world = world;
 
     this.idx = 0; // Varsayılan: Açık Altın Saat (R ile geçiş)
     this.rainIntensity = 0;
@@ -64,7 +65,7 @@ export class WeatherSystem {
       this.idx = 0;
     }
     if (this.particles) {
-      this.particles.snowEnabled = this.current.snow > 0.5 || snowOn;
+      this.particles.snowEnabled = this.current.snow > 0.5 || (this.current.rain === 0 && snowOn);
     }
   }
 
@@ -165,7 +166,7 @@ export class WeatherSystem {
       m.scale.set(0.7, 1.55, 0.7);
       m.visible = false;
       this.scene.add(m);
-      this.sprays.push({ m, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.24 });
+      this.sprays.push({ m, x: 0, y: 0, z: 0, groundY: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.24 });
     }
   }
 
@@ -225,15 +226,22 @@ export class WeatherSystem {
       }
       sp.life -= dt;
       if (sp.life <= 0) {
+        const sx = focusPos.x + (Math.random() - 0.5) * 26;
+        const sz = focusPos.z + (Math.random() - 0.5) * 26;
+        const phys = this.world && this.world.physics;
+        if (phys && phys.topAt(sx, sz) > focusPos.y + 1.8) {
+          sp.life = 0.06;
+          sp.maxLife = 0.06;
+          sp.m.visible = false;
+          continue;
+        }
+        const gy = phys ? phys.groundAt(sx, sz, 0.1, focusPos.y + 1.2) : 0;
         sp.life = 0.18 + Math.random() * 0.18;
         sp.maxLife = sp.life;
-        sp.m.position.set(
-          focusPos.x + (Math.random() - 0.5) * 26,
-          0.032,
-          focusPos.z + (Math.random() - 0.5) * 26
-        );
+        sp.m.position.set(sx, gy + 0.032, sz);
         sp.m.visible = true;
       }
+      if (!sp.m.visible) continue;
       const p = 1 - sp.life / sp.maxLife;
       sp.m.scale.setScalar(0.45 + p * 1.35);
       sp.m.material.opacity = (1 - p) * 0.22 * this.rainIntensity;
@@ -247,29 +255,43 @@ export class WeatherSystem {
         if (!showSpray) { dr.m.visible = false; continue; }
         dr.life -= dt;
         if (dr.life <= 0) {
+          const sx = focusPos.x + (Math.random() - 0.5) * 18;
+          const sz = focusPos.z + (Math.random() - 0.5) * 18;
+          const phys = this.world && this.world.physics;
+          if (phys && phys.topAt(sx, sz) > focusPos.y + 1.8) {
+            dr.life = 0.06;
+            dr.maxLife = 0.06;
+            dr.m.visible = false;
+            continue;
+          }
+          const gy = phys ? phys.groundAt(sx, sz, 0.1, focusPos.y + 1.2) : 0;
           dr.life = 0.20 + Math.random() * 0.14;
           dr.maxLife = dr.life;
-          dr.x = focusPos.x + (Math.random() - 0.5) * 18;
-          dr.z = focusPos.z + (Math.random() - 0.5) * 18;
-          dr.y = 0.04;
+          dr.groundY = gy;
+          dr.x = sx;
+          dr.z = sz;
+          dr.y = gy + 0.04;
           dr.vx = (Math.random() - 0.5) * 0.85;
           dr.vy = 1.45 + Math.random() * 1.1;
           dr.vz = (Math.random() - 0.5) * 0.85;
           dr.m.material.opacity = 0;
           dr.m.visible = true;
-        } else {
+        } else if (dr.m.visible) {
           dr.x += dr.vx * dt;
           dr.y += dr.vy * dt;
           dr.z += dr.vz * dt;
           dr.vy -= 9.2 * dt;
-          if (dr.y < 0.03) {
+          const minY = (dr.groundY || 0) + 0.025;
+          if (dr.y < minY) {
             dr.m.visible = false;
           } else {
             const frac = Math.max(0, Math.min(1, dr.life / dr.maxLife));
             dr.m.material.opacity = Math.sin(frac * Math.PI) * 0.28 * this.rainIntensity;
           }
         }
-        dr.m.position.set(dr.x, Math.max(0.03, dr.y), dr.z);
+        if (dr.m.visible) {
+          dr.m.position.set(dr.x, Math.max((dr.groundY || 0) + 0.025, dr.y), dr.z);
+        }
       }
     }
 

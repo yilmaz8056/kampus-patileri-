@@ -248,6 +248,10 @@ export class Player {
     this.clawBuffTimer = 0;
     this.scratchTimer = 0;
     this.inBox = null;
+    this.carriedItem = null;
+    this.abilityCooldown = 0;
+    this.ghostStealthTimer = 0;
+    this.superMagnetTimer = 0;
     this.slopePitch = 0;
     this.rankLevel = 1;
     this.rollBuffer = 0;

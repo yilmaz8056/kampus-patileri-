@@ -434,7 +434,19 @@ export class Entities {
         pr.x += pr.vx * dt;
         pr.y += pr.vy * dt;
         pr.z += pr.vz * dt;
+        const px0 = pr.x, pz0 = pr.z;
         this.world.physics.resolve(pr, pr.r, pr.y, 0.3);
+        const pushX = pr.x - px0, pushZ = pr.z - pz0;
+        const pushLen = Math.hypot(pushX, pushZ);
+        if (pushLen > 0.002) {
+          const nx = pushX / pushLen, nz = pushZ / pushLen;
+          const vn = pr.vx * nx + pr.vz * nz;
+          if (vn < 0) {
+            const e = pr.kind === 'ball' ? 0.65 : 0.30;
+            pr.vx -= (1 + e) * vn * nx;
+            pr.vz -= (1 + e) * vn * nz;
+          }
+        }
         const gY = this.world.physics.groundAt(pr.x, pr.z, pr.r, pr.y + 0.2) + (pr.kind === 'ball' ? pr.r : 0);
         if (pr.y <= gY) {
           pr.y = gY;
@@ -485,11 +497,12 @@ export class Entities {
       pr.grp.rotation.set(0, 0, 0);
     }
     const d = this.dog;
-    d.x = d.waypoints[0][0]; d.z = d.waypoints[0][1]; d.wpIdx = 1;
+    d.x = d.waypoints[0][0]; d.y = 0; d.z = d.waypoints[0][1]; d.wpIdx = 1;
     d.state = 'patrol'; d.tagCooldown = 0; d.dodgeCooldown = 0; d.barkTimer = 0; d.curiousTimer = 0; d.chaseTimer = 0; d.tiredTimer = 0;
     d.calmTimer = 0; d.investigatePos = null; d.investigateTimer = 0; d.fetchBall = null; d.fetchTimer = 0;
     d._navPath = null; d._navTimer = 0; d._navGoalX = undefined; d._navGoalZ = undefined;
-    if (d.rig && d.rig.head) d.rig.head.rotation.z = 0;
+    if (d.rig && d.rig.setHeadRoll) d.rig.setHeadRoll(0);
+    else if (d.rig && d.rig.head) d.rig.head.rotation.z = 0;
     d.rig.root.position.set(d.x, 0, d.z);
     this.yuvaBowlCooldown = 0;
     this.dispenserCooldown = 0;
@@ -547,108 +560,114 @@ export class Entities {
 
   // En yakın etkileşim hedefini bul
   getPrompt(playerPos, bagCount) {
-    let best = null, bestD = 2.75;
+    // 1. Karton kutu içindeyse her zaman önce çık
+    if (this.inBoxRef) {
+      return { action: 'exitBox', canDo: true, text: 'Karton Kutudan Çık' };
+    }
+    // 2. Ağızda eşya taşınıyorsa BUHAY Yuvası'na teslim et!
+    if (this.carriedRef && Math.hypot(playerPos.x - 0, playerPos.z - (-0.8)) < 3.4) {
+      return { action: 'deliver', canDo: true, text: `BUHAY Yuvası'na Teslim Et (${this.carriedRef.name})` };
+    }
+    // 3. Yakındaki aç kediler ve okşanabilir kedileri ayrı ayrı tara
+    let bestHungry = null, bestHungryD = 2.75;
+    let bestPettable = null, bestPetD = 2.75;
     for (const n of this.npcs) {
       const d = Math.hypot(n.x - playerPos.x, n.z - playerPos.z);
       const dy = Math.abs(n.y - playerPos.y);
-      if (d < bestD && dy < 1.35) {
-        bestD = d;
-        best = n;
+      if (dy >= 1.35) continue;
+      if (n.state === 'hungry' && d < bestHungryD) {
+        bestHungryD = d;
+        bestHungry = n;
+      } else if (n.state !== 'hungry' && n.petCooldown <= 0 && d < bestPetD) {
+        bestPetD = d;
+        bestPettable = n;
       }
     }
-    if (!best) {
-      // Ağızda eşya taşınıyorsa BUHAY Yuvası'na teslim et!
-      if (this.carriedRef && Math.hypot(playerPos.x - 0, playerPos.z - (-0.8)) < 3.4) {
-        return { action: 'deliver', canDo: true, text: `BUHAY Yuvası'na Teslim Et (${this.carriedRef.name})` };
-      }
-      // Taşınabilir kampüs eşyaları
-      if (!this.carriedRef && this.carryables) {
-        for (const c of this.carryables) {
-          if (c.carried || c.delivered) continue;
-          if (Math.hypot(playerPos.x - c.x, playerPos.z - c.z) < 2.0 && Math.abs(playerPos.y - c.y) < 1.2) {
-            return { action: 'pickup', item: c, canDo: true, text: `Ağızda Taşı: ${c.name}` };
-          }
-        }
-      }
-      // Karton kutu içindeyse çık
-      if (this.inBoxRef) {
-        return { action: 'exitBox', canDo: true, text: 'Karton Kutudan Çık' };
-      }
-      // BUHAY Yuvası mama/su kabı dinlenme ve ikram etkileşimi
-      const bowlDist = Math.hypot(playerPos.x - 0, playerPos.z - (-0.58));
-      if (bowlDist < 2.15 && Math.abs(playerPos.y) < 0.8) {
-        const hasRefill = this.yuvaBowlCooldown <= 0 && bagCount < 3;
-        return {
-          action: 'yuvaBowl',
-          canDo: true,
-          text: hasRefill ? 'BUHAY Kabı: Dinlen & +3 Yedek Mama' : 'BUHAY Kabı: Su İç & Enerji Yenile'
-        };
-      }
-      // Tırmalama direği
-      if (this.world.scratchPost) {
-        const sp = this.world.scratchPost;
-        if (Math.hypot(playerPos.x - sp.x, playerPos.z - sp.z) < 2.0 && Math.abs(playerPos.y) < 0.8) {
-          return { action: 'scratch', canDo: true, text: 'Tırmalama Direği: Pençe Keskinliği' };
-        }
-      }
-      // Karton kutu saklanma noktaları
-      if (this.world.hideBoxes) {
-        for (const box of this.world.hideBoxes) {
-          if (Math.hypot(playerPos.x - box.x, playerPos.z - box.z) < 1.85 && Math.abs(playerPos.y) < 0.8) {
-            return { action: 'hideBox', box, canDo: true, text: 'Karton Kutuya Saklan' };
-          }
-        }
-      }
-      // Nostaljik İstanbul Simitçi Arabası
-      if (this.world.simitCart) {
-        const sc = this.world.simitCart;
-        if (Math.hypot(playerPos.x - sc.x, playerPos.z - sc.z) < 2.35 && Math.abs(playerPos.y) < 0.8) {
-          const ready = this.simitCooldown <= 0;
-          return {
-            action: 'simit',
-            canDo: ready,
-            text: ready ? 'Simitçi Arabası: Sıcak Simit Kap (+4 Mama)' : `Yeni simitler pişiyor (${Math.ceil(this.simitCooldown)}s)`
-          };
-        }
-      }
-      // Boğaziçi Taş Kedi Çeşmesi (Su İç & Tazelen)
-      if (this.world.fountain) {
-        const fn = this.world.fountain;
-        if (Math.hypot(playerPos.x - fn.x, playerPos.z - fn.z) < 2.15 && Math.abs(playerPos.y) < 0.8) {
-          const ready = this.fountainCooldown <= 0;
-          return {
-            action: 'fountain',
-            canDo: ready,
-            text: ready ? 'Boğaziçi Çeşmesi: Su İç & Tazelen' : `Çeşme tazeleniyor (${Math.ceil(this.fountainCooldown)}s)`
-          };
-        }
-      }
-      // Yemekhane önü BUHAY Mama Otomatı
-      if (this.world.dispenser) {
-        const dp = this.world.dispenser;
-        if (Math.hypot(playerPos.x - dp.x, playerPos.z - dp.z) < 2.2 && Math.abs(playerPos.y) < 0.8) {
-          const ready = this.dispenserCooldown <= 0;
-          return {
-            action: 'dispenser',
-            canDo: ready,
-            text: ready ? 'BUHAY Mama Otomatı: +5 Mama Al' : `Otomat hazırlanıyor (${Math.ceil(this.dispenserCooldown)}s)`
-          };
-        }
-      }
-      return null;
-    }
-    if (best.state === 'hungry') {
+    // 4. Aç kedi besleme önceliği
+    if (bestHungry) {
       return {
-        npc: best,
+        npc: bestHungry,
         action: 'feed',
         canDo: bagCount >= FEED_COST,
         text: bagCount >= FEED_COST
-          ? `${best.data.name} kedisini besle (${FEED_COST} mama)`
-          : `${best.data.name} aç — ${FEED_COST - bagCount} mama daha topla!`
+          ? `${bestHungry.data.name} kedisini besle (${FEED_COST} mama)`
+          : `${bestHungry.data.name} aç — ${FEED_COST - bagCount} mama daha topla!`
       };
     }
-    if (best.petCooldown <= 0) {
-      return { npc: best, action: 'pet', canDo: true, text: `${best.data.name} kedisini okşa ♥` };
+    // 5. Dünya etkileşim istasyonları (takip eden tok kedi bunları engellemesin!)
+    // Taşınabilir kampüs eşyaları
+    if (!this.carriedRef && this.carryables) {
+      for (const c of this.carryables) {
+        if (c.carried || c.delivered) continue;
+        if (Math.hypot(playerPos.x - c.x, playerPos.z - c.z) < 2.0 && Math.abs(playerPos.y - c.y) < 1.2) {
+          return { action: 'pickup', item: c, canDo: true, text: `Ağızda Taşı: ${c.name}` };
+        }
+      }
+    }
+    // BUHAY Yuvası mama/su kabı dinlenme ve ikram etkileşimi
+    const bowlDist = Math.hypot(playerPos.x - 0, playerPos.z - (-0.58));
+    if (bowlDist < 2.15 && Math.abs(playerPos.y) < 0.8) {
+      const hasRefill = this.yuvaBowlCooldown <= 0 && bagCount < 3;
+      return {
+        action: 'yuvaBowl',
+        canDo: true,
+        text: hasRefill ? 'BUHAY Kabı: Dinlen & +3 Yedek Mama' : 'BUHAY Kabı: Su İç & Enerji Yenile'
+      };
+    }
+    // Tırmalama direği
+    if (this.world.scratchPost) {
+      const sp = this.world.scratchPost;
+      if (Math.hypot(playerPos.x - sp.x, playerPos.z - sp.z) < 2.0 && Math.abs(playerPos.y) < 0.8) {
+        return { action: 'scratch', canDo: true, text: 'Tırmalama Direği: Pençe Keskinliği' };
+      }
+    }
+    // Karton kutu saklanma noktaları
+    if (this.world.hideBoxes) {
+      for (const box of this.world.hideBoxes) {
+        if (Math.hypot(playerPos.x - box.x, playerPos.z - box.z) < 1.85 && Math.abs(playerPos.y) < 0.8) {
+          return { action: 'hideBox', box, canDo: true, text: 'Karton Kutuya Saklan' };
+        }
+      }
+    }
+    // Nostaljik İstanbul Simitçi Arabası
+    if (this.world.simitCart) {
+      const sc = this.world.simitCart;
+      if (Math.hypot(playerPos.x - sc.x, playerPos.z - sc.z) < 2.35 && Math.abs(playerPos.y) < 0.8) {
+        const ready = this.simitCooldown <= 0;
+        return {
+          action: 'simit',
+          canDo: ready,
+          text: ready ? 'Simitçi Arabası: Sıcak Simit Kap (+4 Mama)' : `Yeni simitler pişiyor (${Math.ceil(this.simitCooldown)}s)`
+        };
+      }
+    }
+    // Boğaziçi Taş Kedi Çeşmesi (Su İç & Tazelen)
+    if (this.world.fountain) {
+      const fn = this.world.fountain;
+      if (Math.hypot(playerPos.x - fn.x, playerPos.z - fn.z) < 2.15 && Math.abs(playerPos.y) < 0.8) {
+        const ready = this.fountainCooldown <= 0;
+        return {
+          action: 'fountain',
+          canDo: ready,
+          text: ready ? 'Boğaziçi Çeşmesi: Su İç & Tazelen' : `Çeşme tazeleniyor (${Math.ceil(this.fountainCooldown)}s)`
+        };
+      }
+    }
+    // Yemekhane önü BUHAY Mama Otomatı
+    if (this.world.dispenser) {
+      const dp = this.world.dispenser;
+      if (Math.hypot(playerPos.x - dp.x, playerPos.z - dp.z) < 2.2 && Math.abs(playerPos.y) < 0.8) {
+        const ready = this.dispenserCooldown <= 0;
+        return {
+          action: 'dispenser',
+          canDo: ready,
+          text: ready ? 'BUHAY Mama Otomatı: +5 Mama Al' : `Otomat hazırlanıyor (${Math.ceil(this.dispenserCooldown)}s)`
+        };
+      }
+    }
+    // 6. Okşanabilir tok kedi
+    if (bestPettable) {
+      return { npc: bestPettable, action: 'pet', canDo: true, text: `${bestPettable.data.name} kedisini okşa ♥` };
     }
     return null;
   }

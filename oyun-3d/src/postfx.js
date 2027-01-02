@@ -229,12 +229,20 @@ const CinemaShader = {
     }`
 };
 
+const MOBILE_PHOTO_FILTERS = [
+  '',
+  'sepia(0.32) saturate(1.28) contrast(1.08) brightness(1.04)',
+  'grayscale(0.82) sepia(0.16) hue-rotate(185deg) saturate(1.35) contrast(1.22) brightness(0.97)',
+  'saturate(1.18) contrast(0.94) brightness(1.08) hue-rotate(-10deg)'
+];
+
 export class PostFX {
   constructor(renderer, scene, camera, quality = 'ultra') {
     this.renderer = renderer;
     this.scene = scene;
     this.camera = camera;
     this.enabled = quality !== 'low';
+    this._appliedCssFilter = '';
 
     const w = window.innerWidth, h = window.innerHeight;
     const isWebGL2 = renderer.capabilities.isWebGL2;
@@ -417,13 +425,41 @@ export class PostFX {
     if (this.cinema) this.cinema.uniforms.uResolution.value.set(w * pr, h * pr);
   }
 
+  getMobileCssFilter(fx) {
+    if (fx && fx.photoFilter) {
+      return MOBILE_PHOTO_FILTERS[fx.photoFilter] || '';
+    }
+    if (fx && fx.sense > 0.05) {
+      return 'contrast(1.08) saturate(1.20) sepia(0.12)';
+    }
+    return '';
+  }
+
+  getActiveCssFilter() {
+    return this._appliedCssFilter || '';
+  }
+
   render(t, night = 0, zoomies = 0, fx = null) {
     if (!this.enabled || !this.composer) {
-      if (fx && fx.baseExp !== undefined) {
-        this.renderer.toneMappingExposure = fx.baseExp;
+      if (fx && (fx.baseExp !== undefined || fx.lightning)) {
+        const baseExp = fx.baseExp !== undefined ? fx.baseExp : this.renderer.toneMappingExposure;
+        this.renderer.toneMappingExposure = baseExp + (fx.lightning ? fx.lightning * 0.55 : 0);
+      }
+      const nextCss = this.getMobileCssFilter(fx);
+      if (nextCss !== this._appliedCssFilter) {
+        this._appliedCssFilter = nextCss;
+        if (this.renderer && this.renderer.domElement) {
+          this.renderer.domElement.style.filter = nextCss;
+        }
       }
       this.renderer.render(this.scene, this.camera);
       return;
+    }
+    if (this._appliedCssFilter) {
+      this._appliedCssFilter = '';
+      if (this.renderer && this.renderer.domElement) {
+        this.renderer.domElement.style.filter = '';
+      }
     }
     const dt = fx && fx.dt ? fx.dt : 0.016;
     const wet = fx ? (fx.wetness || 0) : 0;
