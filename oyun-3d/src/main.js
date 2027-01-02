@@ -104,11 +104,31 @@ class Game {
       onTouchSprint: (on) => { if (this.player) this.player.touchSprint = on; },
       onTouchCrouch: () => { if (this.player && this.screen === 'play') this.player.toggleCrouch(); },
       onTouchAbility: () => { if (this.player && this.screen === 'play') this.player.triggerActiveAbility(); },
-      onTouchChargeStart: () => { if (this.player && this.screen === 'play') { this.player.touchChargeHold = true; this.player.crouching = true; } },
-      onTouchChargeEnd: () => {
+      onTouchJumpDown: () => {
+        if (!this.player || this.screen !== 'play') return false;
+        this.player.touchJumpHold = true;
+        if (!this.player.grounded && this.player.coyote <= 0) {
+          this.player.triggerJump();
+          return true;
+        }
+        return false;
+      },
+      onTouchChargeStart: () => {
+        if (this.player && this.screen === 'play' && this.player.grounded) {
+          this.player.touchChargeHold = true;
+          this.player.crouching = true;
+        }
+      },
+      onTouchChargeEnd: (alreadyJumped = false) => {
         if (!this.player || this.screen !== 'play') return;
+        this.player.touchJumpHold = false;
         this.player.touchChargeHold = false;
-        this.player.triggerJump();
+        if (!alreadyJumped) this.player.triggerJump();
+      },
+      onTouchChargeCancel: () => {
+        if (!this.player) return;
+        this.player.touchJumpHold = false;
+        this.player.touchChargeHold = false;
       },
       onCycleTime: () => this.cycleFreeTime(),
       onCycleWeather: () => this.cycleWeather(),
@@ -1056,7 +1076,7 @@ class Game {
       this.world.update(dt, this.elapsed);
       if (!this._camFwdTmp) this._camFwdTmp = new THREE.Vector3();
       this.camera.getWorldDirection(this._camFwdTmp);
-      this.env.update(dt, this.elapsed, focusPos, this.weather, this._camFwdTmp);
+      this.env.update(dt, this.elapsed, focusPos, this.weather, this._camFwdTmp, this.camera.position);
       if (this.weather) { this.weather.update(dt, focusPos); this.world.setWeather(this.weather.wetness); }
       if (this.living) this.living.update(dt, this.elapsed, this.player, this.weather, this.env, 0, null);
       this.particles.update(dt, this.elapsed, focusPos, this.env.night, this.weather ? this.weather.rainIntensity : 0);
@@ -1071,7 +1091,7 @@ class Game {
       this.world.update(dt, this.elapsed);
       if (!this._camFwdTmp) this._camFwdTmp = new THREE.Vector3();
       this.camera.getWorldDirection(this._camFwdTmp);
-      this.env.update(dt, this.elapsed, focusPos, this.weather, this._camFwdTmp);
+      this.env.update(dt, this.elapsed, focusPos, this.weather, this._camFwdTmp, this.camera.position);
       if (this.weather) this.weather.update(dt, focusPos);
       this.particles.update(dt, this.elapsed, focusPos, this.env.night, this.weather ? this.weather.rainIntensity : 0);
     } else if (this.screen === 'play') {
@@ -1157,7 +1177,7 @@ class Game {
       this.world.update(simDt, this.elapsed);
       if (!this._camFwdTmp) this._camFwdTmp = new THREE.Vector3();
       this.camera.getWorldDirection(this._camFwdTmp);
-      this.env.update(simDt, this.elapsed, focusPos, this.weather, this._camFwdTmp);
+      this.env.update(simDt, this.elapsed, focusPos, this.weather, this._camFwdTmp, this.camera.position);
       this.particles.update(simDt, this.elapsed, focusPos, this.env.night, this.weather ? this.weather.rainIntensity : 0);
 
       this.ui.updateWorldLabels(this.camera, this.player, this.entities, this.living);
@@ -1167,13 +1187,17 @@ class Game {
         this.hudTick = 0;
         const buffText = this.player.inBox
           ? 'Kutu Gizliliği'
-          : (this.player.windBoostTimer > 0
-            ? `Rüzgar Hızı ${Math.ceil(this.player.windBoostTimer)}s`
-            : (this.player.simitBuffTimer > 0
-              ? `Sıcak Simit ${Math.ceil(this.player.simitBuffTimer)}s`
-              : (this.player.freshBuffTimer > 0
-                ? `Taze Pati ${Math.ceil(this.player.freshBuffTimer)}s`
-                : (this.player.clawBuffTimer > 0 ? `Pençe Keskin ${Math.ceil(this.player.clawBuffTimer)}s` : ''))));
+          : (this.player.ghostStealthTimer > 0
+            ? `Hayalet Sinsi ${Math.ceil(this.player.ghostStealthTimer)}s`
+            : (this.player.superMagnetTimer > 0
+              ? `Süper Mıknatıs ${Math.ceil(this.player.superMagnetTimer)}s`
+              : (this.player.windBoostTimer > 0
+                ? `Rüzgar Hızı ${Math.ceil(this.player.windBoostTimer)}s`
+                : (this.player.simitBuffTimer > 0
+                  ? `Sıcak Simit ${Math.ceil(this.player.simitBuffTimer)}s`
+                  : (this.player.freshBuffTimer > 0
+                    ? `Taze Pati ${Math.ceil(this.player.freshBuffTimer)}s`
+                    : (this.player.clawBuffTimer > 0 ? `Pençe Keskin ${Math.ceil(this.player.clawBuffTimer)}s` : ''))))));
         this.ui.updateHUD(this.state, this.player, this.entities, hour, prog, this.mode, this.quests, this.bus, {
           weather: this.weather ? this.weather.current : null,
           radio: this.audio.radioStation,
@@ -1198,7 +1222,7 @@ class Game {
       this.world.update(dt, this.elapsed);
       if (!this._camFwdTmp) this._camFwdTmp = new THREE.Vector3();
       this.camera.getWorldDirection(this._camFwdTmp);
-      this.env.update(dt, this.elapsed, focusPos, this.weather, this._camFwdTmp);
+      this.env.update(dt, this.elapsed, focusPos, this.weather, this._camFwdTmp, this.camera.position);
       if (this.weather) this.weather.update(dt, focusPos);
     }
 

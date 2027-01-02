@@ -1009,11 +1009,11 @@ export class LivingWorld {
         headYaw = Math.sin(t * 0.65 + st.phase * 0.1) * 0.08;
       }
 
-      st.grp.position.set(st.x, walkBob, st.z);
       st.grp.rotation.y = st.yaw;
       if (this.world && this.world.physics && (!this._isMob || (d < 18 && this._ikTick === 0))) {
         applyStudentFootIK(st, this.world.physics, dt);
       }
+      st.grp.position.set(st.x, (st.groundY || 0) + walkBob, st.z);
       st.torsoGrp.rotation.y += (torsoTwist - st.torsoGrp.rotation.y) * Math.min(1, dt * 8);
       st.torsoGrp.position.y = 1.15 + Math.sin(t * 2.1 + st.phase) * 0.008;
       st.headGroup.rotation.x += (headPitch - st.headGroup.rotation.x) * Math.min(1, dt * 7);

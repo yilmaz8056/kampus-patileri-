@@ -717,15 +717,29 @@ export class Environment {
   _buildAmbientLife() {
     const r = this.rnd;
     this.butterflies = [];
-    const bfWingG = new THREE.PlaneGeometry(0.11, 0.085);
-    const bfCols = ['#ffd166', '#fb923c', '#60a5fa', '#f9a8d4', '#fef08a'];
-    const bfCenters = [[0, 0], [12, -26], [20, -14], [-8, 8], [8, 8], [-16, 20]];
+    // Organik 2-loblu kelebek kanadı (ön + arka kanat) ve ince koyu gövde
+    const bfWingShape = new THREE.Shape();
+    bfWingShape.moveTo(0, 0.008);
+    bfWingShape.bezierCurveTo(0.018, 0.044, 0.056, 0.048, 0.050, 0.012);
+    bfWingShape.quadraticCurveTo(0.040, -0.002, 0.024, -0.004);
+    bfWingShape.bezierCurveTo(0.042, -0.014, 0.036, -0.044, 0.012, -0.036);
+    bfWingShape.quadraticCurveTo(0.003, -0.022, 0, -0.008);
+    bfWingShape.closePath();
+    const bfWingRG = new THREE.ShapeGeometry(bfWingShape, 6);
+    bfWingRG.rotateX(-Math.PI / 2);
+    const bfWingLG = bfWingRG.clone();
+    bfWingLG.scale(-1, 1, 1);
+    const bfBodyG = new THREE.CapsuleGeometry(0.005, 0.024, 4, 6).rotateX(Math.PI / 2);
+    const bfBodyMat = new THREE.MeshBasicMaterial({ color: '#1f1b18' });
+    const bfCols = ['#f5b942', '#e8833a', '#6ba3e8', '#e69ab8', '#e6d36a'];
+    const bfCenters = [[6, -12], [12, -26], [20, -14], [-8, 8], [8, 8], [-16, 20]];
     for (let i = 0; i < 18; i++) {
       const [cx, cz] = bfCenters[i % bfCenters.length];
       const g = new THREE.Group();
+      g.add(new THREE.Mesh(bfBodyG, bfBodyMat));
       const mat = new THREE.MeshBasicMaterial({ color: bfCols[i % bfCols.length], side: THREE.DoubleSide });
-      const wl = new THREE.Mesh(bfWingG, mat); wl.position.x = -0.055;
-      const wr = new THREE.Mesh(bfWingG, mat); wr.position.x = 0.055;
+      const wl = new THREE.Mesh(bfWingLG, mat);
+      const wr = new THREE.Mesh(bfWingRG, mat);
       g.add(wl, wr);
       this.scene.add(g);
       this.butterflies.push({
@@ -922,7 +936,7 @@ export class Environment {
     if (this.ferryWinMat) this.ferryWinMat.emissiveIntensity = 0.25 + this.night * 2.4;
   }
 
-  update(dt, t, focusPos, weather = null, camFwd = null) {
+  update(dt, t, focusPos, weather = null, camFwd = null, camPos = null) {
     this.playerPos.copy(focusPos);
     const windBoost = weather ? weather.windBoost : 1.0;
     const cloud = weather ? weather.cloudCover : 0.16;
@@ -1021,22 +1035,23 @@ export class Environment {
       g.wr.rotation.z = -flap;
     }
 
-    // Kelebekler (gündüz/altın saat, yağmursuz)
+    // Kelebekler (gündüz/altın saat, yağmursuz; kamera lensine 1.6m'den fazla yaklaşınca gizlenir)
     if (this.butterflies) {
       const showBf = this.night < 0.42 && rain < 0.18;
       for (const bf of this.butterflies) {
-        bf.g.visible = showBf;
-        if (!showBf) continue;
+        if (!showBf) { bf.g.visible = false; continue; }
         bf.ang += bf.spd * dt;
         bf.g.position.set(
           bf.cx + Math.cos(bf.ang) * bf.rad,
           bf.y + Math.sin(t * 2.8 + bf.ph) * 0.26,
           bf.cz + Math.sin(bf.ang) * bf.rad
         );
+        bf.g.visible = !(camPos && bf.g.position.distanceToSquared(camPos) < 2.56);
+        if (!bf.g.visible) continue;
         bf.g.rotation.y = -bf.ang;
-        const fl = Math.sin(t * 18 + bf.ph) * 0.85;
-        bf.wl.rotation.y = fl;
-        bf.wr.rotation.y = -fl;
+        const fl = Math.sin(t * 16 + bf.ph) * 0.92;
+        bf.wl.rotation.z = fl;
+        bf.wr.rotation.z = -fl;
       }
     }
     // Lamba güveleri (akşam/gece aktif)

@@ -929,8 +929,57 @@ float cobbleHeight(vec2 wp){
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), new THREE.MeshStandardMaterial({ map: st, roughness: 0.6, emissive: '#ffffff', emissiveMap: st, emissiveIntensity: 0 }));
         this.nightMaterials.push({ mat: sign.material, base: 0.08, night: 0.55 });
         const canopy = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 1.6), this.mats.metal);
-        const doorGlowMat = new THREE.MeshStandardMaterial({ color: '#ffdfa0', emissive: '#ffba66', emissiveIntensity: 0.5, roughness: 0.3 });
-        this.nightMaterials.push({ mat: doorGlowMat, base: 0.35, night: 1.6 });
+        if (!this._entDoorTex) {
+          const dc = makeCanvas(256, 192);
+          const dctx = dc.getContext('2d');
+          // Koyu eloksallı alüminyum dış çerçeve
+          dctx.fillStyle = '#1e2733';
+          dctx.fillRect(0, 0, 256, 192);
+          // Sıcak iç mekan cam yansıması (çift kanat + üst vasistas)
+          const drawPane = (px, py, pw, ph, warmTop) => {
+            const g = dctx.createLinearGradient(px, py, px, py + ph);
+            g.addColorStop(0, warmTop ? '#ffd89a' : '#f2c478');
+            g.addColorStop(0.55, '#b88246');
+            g.addColorStop(1, '#4b3626');
+            dctx.fillStyle = g;
+            dctx.fillRect(px, py, pw, ph);
+            // İnce diyagonal cam parlaması
+            dctx.fillStyle = 'rgba(255,255,255,0.16)';
+            dctx.beginPath();
+            dctx.moveTo(px + pw * 0.12, py);
+            dctx.lineTo(px + pw * 0.36, py);
+            dctx.lineTo(px + pw * 0.08, py + ph);
+            dctx.lineTo(px, py + ph);
+            dctx.closePath();
+            dctx.fill();
+          };
+          // Üst vasistas pencereleri
+          drawPane(12, 10, 110, 34, true);
+          drawPane(134, 10, 110, 34, true);
+          // Ana çift kanat cam kapılar
+          drawPane(12, 54, 110, 126, false);
+          drawPane(134, 54, 110, 126, false);
+          // Metal kapı kolları
+          dctx.fillStyle = '#cbd5e1';
+          dctx.fillRect(108, 108, 5, 34);
+          dctx.fillRect(143, 108, 5, 34);
+          // Orta birleşim gölgesi ve alt tekme plakası
+          dctx.fillStyle = '#111827';
+          dctx.fillRect(124, 50, 8, 134);
+          dctx.fillStyle = '#2d3748';
+          dctx.fillRect(12, 168, 110, 12);
+          dctx.fillRect(134, 168, 110, 12);
+          this._entDoorTex = canvasTexture(dc);
+        }
+        const doorGlowMat = new THREE.MeshStandardMaterial({
+          map: this._entDoorTex,
+          emissive: '#ffba66',
+          emissiveMap: this._entDoorTex,
+          emissiveIntensity: 0.42,
+          roughness: 0.24,
+          metalness: 0.28
+        });
+        this.nightMaterials.push({ mat: doorGlowMat, base: 0.28, night: 1.25 });
         const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.4), doorGlowMat);
         if (!this._entPoolMat) {
           this._entPoolMat = new THREE.MeshBasicMaterial({

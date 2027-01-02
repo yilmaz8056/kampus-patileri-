@@ -823,9 +823,11 @@ export class UI {
     if (jmp) {
       let holdT = null;
       let jmpPtrId = null;
+      let airJumpedOnDown = false;
       cancelJ = () => {
         if (holdT) { clearTimeout(holdT); holdT = null; }
         jmpPtrId = null;
+        airJumpedOnDown = false;
       };
       jmp.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation();
@@ -833,24 +835,32 @@ export class UI {
         jmpPtrId = e.pointerId;
         try { jmp.setPointerCapture(jmpPtrId); } catch { /* ignore */ }
         haptic(14);
-        if (holdT) clearTimeout(holdT);
-        holdT = setTimeout(() => {
-          holdT = null;
-          if (this.h.onTouchChargeStart) this.h.onTouchChargeStart();
-        }, 220);
+        if (holdT) { clearTimeout(holdT); holdT = null; }
+        airJumpedOnDown = Boolean(this.h.onTouchJumpDown && this.h.onTouchJumpDown());
+        if (!airJumpedOnDown) {
+          holdT = setTimeout(() => {
+            holdT = null;
+            if (this.h.onTouchChargeStart) this.h.onTouchChargeStart();
+          }, 200);
+        }
       }, { passive: false });
       const relJ = (e) => {
         if (e.pointerId !== jmpPtrId) return;
+        const wasAir = airJumpedOnDown;
         cancelJ();
-        if (this.h.onTouchChargeEnd) this.h.onTouchChargeEnd();
+        if (this.h.onTouchChargeEnd) this.h.onTouchChargeEnd(wasAir);
+      };
+      const abortJ = () => {
+        cancelJ();
+        if (this.h.onTouchChargeCancel) this.h.onTouchChargeCancel();
       };
       jmp.addEventListener('pointerup', relJ);
       jmp.addEventListener('pointercancel', (e) => {
         if (e.pointerId !== jmpPtrId) return;
-        cancelJ();
+        abortJ();
       });
-      window.addEventListener('blur', cancelJ);
-      document.addEventListener('visibilitychange', () => { if (document.hidden) cancelJ(); });
+      window.addEventListener('blur', abortJ);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) abortJ(); });
     }
     this.resetTouch = () => {
       resetJoy();

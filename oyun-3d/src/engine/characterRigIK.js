@@ -486,7 +486,8 @@ export function applyStudentFootIK(st, physics, dt) {
   if (!st || !st.grp || !physics) return;
   const s = Math.sin(st.yaw);
   const c = Math.cos(st.yaw);
-  const base = st.grp.position.y;
+  if (st.groundY === undefined) st.groundY = 0;
+  const base = st.groundY;
   const gxL = st.x - 0.11 * c;
   const gzL = st.z + 0.11 * s;
   const gxR = st.x + 0.11 * c;
@@ -494,7 +495,7 @@ export function applyStudentFootIK(st, physics, dt) {
   const hL = physics.groundAt(gxL, gzL, 0.10, base + 0.35);
   const hR = physics.groundAt(gxR, gzR, 0.10, base + 0.35);
   const tgtY = Math.min(hL, hR);
-  st.grp.position.y += (tgtY - st.grp.position.y) * Math.min(1, dt * 12);
+  st.groundY += (tgtY - st.groundY) * Math.min(1, dt * 12);
 
   // Yüksek basamakta öndeki dizin doğal kırılması
   const stepDiff = Math.abs(hL - hR);

@@ -156,7 +156,7 @@ export class ProParkourSystem {
 
   tryTreeClimb(player, world) {
     const trunks = world.treeTrunks || [];
-    if (!trunks.length || player.grounded || player.treeClimb || player.vel.y < -6) return false;
+    if (!trunks.length || player.grounded || player.treeClimb || (player.treeClimbCooldown || 0) > 0 || player.vel.y < -6) return false;
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
     for (const tr of trunks) {
       const dx = tr.x - player.pos.x, dz = tr.z - player.pos.z;

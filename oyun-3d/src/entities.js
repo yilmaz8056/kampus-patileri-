@@ -1087,13 +1087,16 @@ export class Entities {
           spd = Math.min(11, dist * 3.8);
           k.x += (dx / dist) * spd * dt;
           k.z += (dz / dist) * spd * dt;
+          this.world.physics.resolve(k, 0.22, k.y, 0.45);
           k.yaw = Math.atan2(dx, dz);
         }
         // Yavru oyuncunun seviyesine yumuşakça zıplasın
         const targetY = this.world.physics.groundAt(k.x, k.z, 0.25, Math.max(k.y, pPos.y + 0.5));
         k.y += (targetY - k.y) * Math.min(1, dt * 9);
         if (dist > 18) { // çok uzak kaldıysa ışınlan
-          k.x = tx; k.z = tz; k.y = pPos.y;
+          k.x = tx; k.z = tz;
+          this.world.physics.resolve(k, 0.22, pPos.y, 0.45);
+          k.y = this.world.physics.groundAt(k.x, k.z, 0.22, pPos.y + 0.5);
         }
         k.rig.root.position.set(k.x, k.y, k.z);
         k.rig.root.rotation.y = k.yaw;
@@ -1162,7 +1165,7 @@ export class Entities {
         }
       }
     }
-    updateSocialCats(this.npcs, player, this.weatherRef, dt, this.particles);
+    updateSocialCats(this.npcs, player, this.weatherRef, dt, this.particles, this.world.physics);
 
     // 7) Akıllı Haydut (A* Yol Bulma, Görüş Konisi, Farkındalık ? / !)
     this._updateDog(dt, t, player, state, callbacks, heatBoost);

@@ -1200,9 +1200,23 @@ export class DogRig {
     ruff.add(ruffSh);
     this.torso.add(ruff);
 
+    this.neck = new THREE.Group();
+    this.neck.position.set(0, 0.10, 0.44);
+    this.torso.add(this.neck);
+
+    const neckMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.24, 0.22, 14),
+      ruffMat
+    );
+    neckMesh.position.set(0, 0.05, 0.08);
+    neckMesh.rotation.x = 0.62;
+    neckMesh.castShadow = true;
+    this.neck.add(neckMesh);
+
     this.head = new THREE.Group();
-    this.head.position.set(0, 0.22, 0.62);
-    this.torso.add(this.head);
+    this.head.position.set(0, 0.12, 0.18);
+    this.neck.add(this.head);
+    this._headRoll = 0;
 
     const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 14), coatMat);
     cranium.scale.set(1.0, 0.94, 1.06);
@@ -1251,15 +1265,16 @@ export class DogRig {
       this.head.add(ear);
     }
 
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.034, 10, 22), new THREE.MeshStandardMaterial({ color: '#a82c22', roughness: 0.65 }));
-    collar.position.set(0, 0.1, 0.50);
-    collar.rotation.x = Math.PI / 2 - 0.35;
-    this.torso.add(collar);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.030, 10, 22), new THREE.MeshStandardMaterial({ color: '#a82c22', roughness: 0.65 }));
+    collar.position.set(0, 0.02, 0.06);
+    collar.rotation.x = Math.PI / 2 + 0.62;
+    this.neck.add(collar);
 
     this.legs = [];
     const capG = new THREE.SphereGeometry(0.145, 10, 8);
     capG.scale(0.86, 1.15, 1.05);
-    const legG = new THREE.CylinderGeometry(0.088, 0.062, 0.44, 10);
+    const upperLegG = new THREE.CylinderGeometry(0.088, 0.072, 0.25, 10);
+    const lowerLegG = new THREE.CylinderGeometry(0.072, 0.060, 0.23, 10);
     const pawG = new THREE.SphereGeometry(0.094, 12, 10);
     pawG.scale(1, 0.6, 1.25);
     const toeG = new THREE.SphereGeometry(0.028, 7, 6);
@@ -1276,16 +1291,22 @@ export class DogRig {
       const cap = new THREE.Mesh(capG, coatMat);
       cap.position.set(0, -0.04, p.front ? 0.02 : -0.02);
       cap.castShadow = true; hip.add(cap);
-      const leg = new THREE.Mesh(legG, p.front ? whiteMat : coatMat);
-      leg.position.y = -0.26; leg.castShadow = true; hip.add(leg);
+      const limbMat = p.front ? whiteMat : coatMat;
+      const upperLeg = new THREE.Mesh(upperLegG, limbMat);
+      upperLeg.position.y = -0.145; upperLeg.castShadow = true; hip.add(upperLeg);
+      const knee = new THREE.Group();
+      knee.position.set(0, -0.25, 0);
+      hip.add(knee);
+      const lowerLeg = new THREE.Mesh(lowerLegG, limbMat);
+      lowerLeg.position.y = -0.12; lowerLeg.castShadow = true; knee.add(lowerLeg);
       const paw = new THREE.Mesh(pawG, whiteMat);
-      paw.position.set(0, -0.52, 0.04); paw.castShadow = true; hip.add(paw);
+      paw.position.set(0, -0.27, 0.04); paw.castShadow = true; knee.add(paw);
       for (const tx of [-0.042, 0, 0.042]) {
         const toe = new THREE.Mesh(toeG, whiteMat);
-        toe.position.set(tx, -0.535, 0.125 + (tx === 0 ? 0.015 : 0));
-        hip.add(toe);
+        toe.position.set(tx, -0.285, 0.125 + (tx === 0 ? 0.015 : 0));
+        knee.add(toe);
       }
-      this.legs.push({ hip, front: p.front, side: Math.sign(p.x) });
+      this.legs.push({ hip, knee, front: p.front, side: Math.sign(p.x) });
     }
 
     this.tail = new THREE.Group();
@@ -1316,30 +1337,93 @@ export class DogRig {
     }
   }
 
+  setHeadRoll(r = 0) {
+    this._headRoll = Number.isFinite(r) ? r : 0;
+  }
+
   update(dt, mode = 'patrol') {
-    const spd = mode === 'chase' ? 14 : mode === 'patrol' ? 7.5 : 4;
+    const spd = mode === 'chase' ? 14 : mode === 'patrol' ? 7.5 : mode === 'tired' ? 5.2 : 3.2;
     this.phase += dt * spd;
+    const damp = Math.min(1, dt * 10);
+    const roll = this._headRoll || 0;
     if (mode === 'chase' || mode === 'patrol') {
-      const amp = mode === 'chase' ? 0.68 : 0.42;
-      this.torso.position.y = 0.68 + Math.abs(Math.sin(this.phase)) * (mode === 'chase' ? 0.11 : 0.04);
-      this.torso.rotation.x = Math.sin(this.phase) * (mode === 'chase' ? 0.12 : 0.03);
+      const isChase = mode === 'chase';
+      const amp = isChase ? 0.58 : 0.36;
+      const targetY = 0.68 + Math.abs(Math.sin(this.phase)) * (isChase ? 0.10 : 0.036);
+      const targetPitch = Math.sin(this.phase) * (isChase ? 0.11 : 0.03);
+      this.torso.position.y += (targetY - this.torso.position.y) * damp;
+      this.torso.rotation.x += (targetPitch - this.torso.rotation.x) * damp;
       for (const l of this.legs) {
-        const ph = mode === 'chase'
+        const ph = isChase
           ? (l.front ? this.phase : this.phase + 2.5) + (l.side > 0 ? 0.3 : 0)
           : this.phase + (l.front ? 0 : Math.PI) + (l.side > 0 ? Math.PI : 0);
-        l.hip.rotation.x = Math.sin(ph) * amp - this.torso.rotation.x * 0.5;
+        const s = Math.sin(ph);
+        const c = Math.cos(ph);
+        l.hip.rotation.x = s * amp - this.torso.rotation.x * 0.45;
+        if (l.knee) {
+          l.knee.rotation.x = l.front
+            ? Math.max(0, c) * (isChase ? 0.68 : 0.42) - 0.06
+            : Math.max(0, -c) * (isChase ? 0.52 : 0.34) + 0.08;
+        }
       }
       this.tail.rotation.y = Math.sin(this.phase * 1.4) * 0.55;
       if (this.tailTip) this.tailTip.rotation.y = Math.sin(this.phase * 1.4 - 0.65) * 0.42;
-      this.head.rotation.x = mode === 'chase' ? 0.08 : 0.0;
+      const hPitch = isChase ? 0.08 : 0.0;
+      if (this.neck) {
+        this.neck.rotation.x += (hPitch * 0.45 - this.neck.rotation.x) * damp;
+        this.neck.rotation.z += (roll * 0.40 - this.neck.rotation.z) * damp;
+      }
+      this.head.rotation.x += (hPitch * 0.55 - this.head.rotation.x) * damp;
+      this.head.rotation.z += (roll * 0.60 - this.head.rotation.z) * damp;
     } else if (mode === 'bark') {
       const h = Math.max(0, Math.sin(this.phase * 2.2));
-      this.torso.position.y = 0.68 + h * 0.16;
-      this.torso.rotation.x = -0.18 - h * 0.15;
-      this.head.rotation.x = -0.32 - h * 0.12;
+      this.torso.position.y = 0.68 + h * 0.14;
+      this.torso.rotation.x = -0.16 - h * 0.12;
+      if (this.neck) {
+        this.neck.rotation.x = -0.16 - h * 0.06;
+        this.neck.rotation.z = roll * 0.40;
+      }
+      this.head.rotation.x = -0.18 - h * 0.07;
+      this.head.rotation.z = roll * 0.60;
       this.tail.rotation.y = Math.sin(this.phase * 4.5) * 0.7;
       if (this.tailTip) this.tailTip.rotation.y = Math.sin(this.phase * 4.5 - 0.6) * 0.5;
-      for (const l of this.legs) l.hip.rotation.x = (l.front ? -h * 0.35 : 0.15) - this.torso.rotation.x * 0.7;
+      for (const l of this.legs) {
+        l.hip.rotation.x = (l.front ? -h * 0.30 : 0.14) - this.torso.rotation.x * 0.65;
+        if (l.knee) l.knee.rotation.x = l.front ? 0.16 + h * 0.18 : 0.22;
+      }
+    } else if (mode === 'tired') {
+      const pant = Math.sin(this.phase * 2.2);
+      this.torso.position.y += (0.64 + pant * 0.018 - this.torso.position.y) * damp;
+      this.torso.rotation.x += (0.06 + pant * 0.02 - this.torso.rotation.x) * damp;
+      for (const l of this.legs) {
+        l.hip.rotation.x += ((l.front ? -0.10 : 0.12) - l.hip.rotation.x) * damp;
+        if (l.knee) l.knee.rotation.x += (0.20 - l.knee.rotation.x) * damp;
+      }
+      if (this.neck) {
+        this.neck.rotation.x += ((0.22 + pant * 0.06) * 0.45 - this.neck.rotation.x) * damp;
+        this.neck.rotation.z += (roll * 0.40 - this.neck.rotation.z) * damp;
+      }
+      this.head.rotation.x += ((0.22 + pant * 0.06) * 0.55 - this.head.rotation.x) * damp;
+      this.head.rotation.z += (roll * 0.60 - this.head.rotation.z) * damp;
+      this.tail.rotation.y = Math.sin(this.phase * 0.7) * 0.22;
+      if (this.tailTip) this.tailTip.rotation.y = Math.sin(this.phase * 0.7 - 0.5) * 0.18;
+    } else {
+      // 'idle' sakin duruş: doğal nefes & rahat kuyruk
+      const br = Math.sin(this.phase * 0.9);
+      this.torso.position.y += (0.68 + br * 0.012 - this.torso.position.y) * damp;
+      this.torso.rotation.x += (br * 0.015 - this.torso.rotation.x) * damp;
+      for (const l of this.legs) {
+        l.hip.rotation.x += (0 - l.hip.rotation.x) * damp;
+        if (l.knee) l.knee.rotation.x += (0.06 - l.knee.rotation.x) * damp;
+      }
+      if (this.neck) {
+        this.neck.rotation.x += (br * 0.02 - this.neck.rotation.x) * damp;
+        this.neck.rotation.z += (roll * 0.40 - this.neck.rotation.z) * damp;
+      }
+      this.head.rotation.x += (br * 0.02 - this.head.rotation.x) * damp;
+      this.head.rotation.z += (roll * 0.60 - this.head.rotation.z) * damp;
+      this.tail.rotation.y = Math.sin(this.phase * 0.9) * 0.28;
+      if (this.tailTip) this.tailTip.rotation.y = Math.sin(this.phase * 0.9 - 0.55) * 0.22;
     }
   }
 }

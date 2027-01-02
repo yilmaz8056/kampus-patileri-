@@ -270,7 +270,8 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
   if (loud && d.state !== 'fetch' && (!d.investigatePos || Math.hypot(loud.x - d.investigatePos.x, loud.z - d.investigatePos.z) > 2.5)) {
     const wasAlerted = d.state === 'chase' || d.state === 'curious';
     d.state = 'investigate';
-    if (d.rig && d.rig.head) d.rig.head.rotation.z = 0;
+    if (d.rig && d.rig.setHeadRoll) d.rig.setHeadRoll(0);
+    else if (d.rig && d.rig.head) d.rig.head.rotation.z = 0;
     d.investigatePos = { x: loud.x, z: loud.z };
     d.investigateTimer = 5.5;
     d.awareness = Math.min(0.65, Math.max(d.awareness, 0.42));
@@ -290,7 +291,8 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
   }
   if (fetchBall && d.state !== 'fetch') {
     d.state = 'fetch';
-    if (d.rig && d.rig.head) d.rig.head.rotation.z = 0;
+    if (d.rig && d.rig.setHeadRoll) d.rig.setHeadRoll(0);
+    else if (d.rig && d.rig.head) d.rig.head.rotation.z = 0;
     d.fetchTimer = 7.5;
     d.fetchBall = fetchBall;
     if (entities.audio.playDogFetch) entities.audio.playDogFetch();
@@ -355,12 +357,14 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
     d.rig.update(dt, 'patrol');
   } else if (d.state === 'curious') {
     d.yaw = Math.atan2(p.x - d.x, p.z - d.z);
-    d.rig.head.rotation.z = Math.sin(t * 7) * 0.22;
+    if (d.rig && d.rig.setHeadRoll) d.rig.setHeadRoll(Math.sin(t * 7) * 0.22);
+    else d.rig.head.rotation.z = Math.sin(t * 7) * 0.22;
     d.rig.update(dt, 'bark');
     if (seesPlayer) {
       d.awareness = Math.min(1, d.awareness + dt * (stealthActive ? 0.55 : 1.25));
       if (d.awareness >= 1) {
-        d.rig.head.rotation.z = 0;
+        if (d.rig && d.rig.setHeadRoll) d.rig.setHeadRoll(0);
+        else d.rig.head.rotation.z = 0;
         d.state = 'chase';
         d.chaseTimer = 0;
         d.barkSfxTimer = 2.0;
@@ -370,7 +374,8 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
     } else {
       d.awareness = Math.max(0, d.awareness - dt * 0.55);
       if (d.awareness <= 0.05) {
-        d.rig.head.rotation.z = 0;
+        if (d.rig && d.rig.setHeadRoll) d.rig.setHeadRoll(0);
+        else d.rig.head.rotation.z = 0;
         d.state = 'patrol';
       }
     }
@@ -392,13 +397,16 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
       if (distToPlayer < 1.15 && Math.abs(p.y) < 0.7) {
         if (player.pounceTimer > 0 && d.dodgeCooldown <= 0) {
           d.dodgeCooldown = 1.6;
+          player.stamina = 100;
+          player.exhausted = false;
           if (entities.bus) entities.bus.emit('player:perfectDodge');
           if (callbacks.onPerfectDodge) callbacks.onPerfectDodge(player.pos);
         } else {
           d.tagCooldown = 3.2;
           d.state = 'patrol';
           d.awareness = 0;
-          if (d.rig && d.rig.head) d.rig.head.rotation.z = 0;
+          if (d.rig && d.rig.setHeadRoll) d.rig.setHeadRoll(0);
+          else if (d.rig && d.rig.head) d.rig.head.rotation.z = 0;
           const kx = (p.x - d.x) / Math.max(distToPlayer, 0.01);
           const kz = (p.z - d.z) / Math.max(distToPlayer, 0.01);
           player.vel.x = kx * 6.5;
@@ -422,7 +430,7 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
   } else if (d.state === 'tired') {
     d.tiredTimer -= dt;
     d.awareness = Math.max(0, d.awareness - dt * 0.5);
-    d.rig.update(dt, 'idle');
+    d.rig.update(dt, 'tired');
     if (d.tiredTimer <= 0) d.state = 'patrol';
   }
   if (d.alertRing) {
@@ -441,12 +449,14 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
       }
     }
   }
-  d.rig.root.position.set(d.x, 0, d.z);
+  const dgY = world.physics.groundAt(d.x, d.z, 0.45, (d.y || 0) + 0.4);
+  d.y = (d.y || 0) + (dgY - (d.y || 0)) * Math.min(1, dt * 12);
+  d.rig.root.position.set(d.x, d.y, d.z);
   d.rig.root.rotation.y = d.yaw;
 }
 
 // Yağmurda sığınan ve miyavla çağrılınca peşinden gelen sosyal kediler
-export function updateSocialCats(npcs, player, weather, dt, particles = null) {
+export function updateSocialCats(npcs, player, weather, dt, particles = null, physics = null) {
   const raining = weather && weather.rainIntensity > 0.35;
   let companions = 0;
   for (const n of npcs) {
@@ -462,6 +472,10 @@ export function updateSocialCats(npcs, player, weather, dt, particles = null) {
           const spd = n.playfulTag ? 3.6 : 2.8;
           n.x += dx * spd * dt;
           n.z += dz * spd * dt;
+          if (physics) {
+            physics.resolve(n, 0.30, n.y, 0.55);
+            n.y = physics.groundAt(n.x, n.z, 0.25, n.y + 0.4);
+          }
           n.yaw = Math.atan2(dx, dz);
           n.movingSocial = true;
           n.rig.root.position.set(n.x, n.y, n.z);
@@ -482,6 +496,10 @@ export function updateSocialCats(npcs, player, weather, dt, particles = null) {
       const dx = 0 - n.x, dz = -1.8 - n.z, d = Math.hypot(dx, dz) || 1;
       n.x += (dx / d) * 2.2 * dt;
       n.z += (dz / d) * 2.2 * dt;
+      if (physics) {
+        physics.resolve(n, 0.30, n.y, 0.55);
+        n.y = physics.groundAt(n.x, n.z, 0.25, n.y + 0.4);
+      }
       n.yaw = Math.atan2(dx, dz);
       n.movingSocial = true;
       n.rig.root.position.set(n.x, n.y, n.z);

@@ -93,6 +93,7 @@ export class Player {
     this.flow = new FlowEngine();
     this.parkourArc = null;
     this.treeClimb = null;
+    this.treeClimbCooldown = 0;
     this.onBalanceBeam = false;
     this.slideDirX = 0;
     this.slideDirZ = 1;
@@ -102,6 +103,7 @@ export class Player {
     this.ghostStealthTimer = 0;
     this.superMagnetTimer = 0;
     this.touchChargeHold = false;
+    this.touchJumpHold = false;
     this._camDistSmooth = 6.2;
     this.onAbility = null;
     this.onLandingRoll = null;
@@ -230,6 +232,11 @@ export class Player {
     this._slideFxTimer = 0;
     this.wallRun = null;
     this.wallRunCooldown = 0;
+    this.treeClimb = null;
+    this.treeClimbCooldown = 0;
+    this.parkourArc = null;
+    this.touchChargeHold = false;
+    this.touchJumpHold = false;
     this._wallCoyote = 0;
     this._lastWall = null;
     this._camLeadX = 0;
@@ -397,6 +404,7 @@ export class Player {
     this.touchMove.y = 0;
     this.touchSprint = false;
     this.touchChargeHold = false;
+    this.touchJumpHold = false;
     this.jumpBuf = 0;
     if (this._clearPointers) this._clearPointers();
   }
@@ -609,6 +617,7 @@ export class Player {
     this.mantleCooldown = Math.max(0, this.mantleCooldown - dt);
     this.wallJumpCooldown = Math.max(0, this.wallJumpCooldown - dt);
     this.wallRunCooldown = Math.max(0, this.wallRunCooldown - dt);
+    if (this.treeClimbCooldown > 0) this.treeClimbCooldown = Math.max(0, this.treeClimbCooldown - dt);
     this.slideCooldown = Math.max(0, this.slideCooldown - dt);
     this.skidCooldown = Math.max(0, this.skidCooldown - dt);
     if (this.clawBuffTimer > 0) this.clawBuffTimer = Math.max(0, this.clawBuffTimer - dt);
@@ -696,9 +705,9 @@ export class Player {
 
     const catId = this.catData ? this.catData.id : 'cheddar';
     const inZoom = this.zoomiesTimer > 0;
-    const wantCrouch = this.keys.has('ControlLeft') || this.keys.has('ControlRight') || this.crouchToggle;
+    const wantCrouch = this.keys.has('ControlLeft') || this.keys.has('ControlRight') || this.crouchToggle || this.touchChargeHold;
     this.crouching = this.grounded && wantCrouch && !inZoom && this.slideTimer <= 0;
-    this.isStealth = this.crouching;
+    this.isStealth = this.crouching || this.ghostStealthTimer > 0;
     if (this.crouching) {
       this.crouchCharge = Math.min(1, this.crouchCharge + dt * 1.35);
     } else {
@@ -821,10 +830,17 @@ export class Player {
       if (u >= 1) {
         this.parkourArc = null;
         this.grounded = true;
+        this.jumpsUsed = 0;
+        this.wallJumpsUsed = 0;
+        this.airPounceUsed = false;
         this.vel.set(a.exitVx || 0, 0, a.exitVz || 0);
         this.rig.triggerSquash(0.22);
         this.particles.dust(this.pos.x, this.pos.y + 0.04, this.pos.z, 5);
         this.audio.playLand(6);
+        if (this.parkourChain >= 2 && this.onParkourCombo) {
+          this.onParkourCombo(this.parkourChain, this.pos);
+        }
+        this.parkourChain = 0;
       }
       this.updateCamera(dt, t);
       return;
@@ -842,6 +858,7 @@ export class Player {
         this.vel.set(outX * 5.8, 8.6, outZ * 5.8);
         this.yaw = Math.atan2(outX, outZ);
         this.treeClimb = null;
+        this.treeClimbCooldown = 0.55;
         this.parkourChain++;
         if (this.flow) this.flow.addMove('treeclimb', this.pos);
         this.rig.triggerFlip();
@@ -943,6 +960,7 @@ export class Player {
       const canAir = !canFirst && !wall && this.jumpsUsed < maxJumps;
       if (canFirst && this.parkour && this.parkour.target && this.crouchCharge < 0.45) {
         this.parkour.launchArc(this, this.parkour.target);
+        this.updateCamera(dt, t);
         return;
       }
       if (canFirst) {
@@ -1008,7 +1026,7 @@ export class Player {
     }
 
     // Yerçekimi (Beyaz Ponpon havada Space basılı tutulursa tüy gibi süzülür; zıplama tepe noktasında hafif apex hang-time!)
-    const glide = !this.grounded && this.vel.y < 0 && catId === 'ponpon' && this.keys.has('Space');
+    const glide = !this.grounded && this.vel.y < 0 && catId === 'ponpon' && (this.keys.has('Space') || this.touchJumpHold);
     const grav = glide ? 10 : (!this.grounded && Math.abs(this.vel.y) < 1.8 ? 24.5 * 0.80 : 24.5);
     this.vel.y = Math.max(glide ? -4.4 : -28, this.vel.y - grav * dt);
 
@@ -1028,6 +1046,7 @@ export class Player {
 
     // Havadayken ağaç gövdesine pençe tırmanışı
     if (!this.grounded && mag > 0.25 && this.parkour && this.parkour.tryTreeClimb(this, this.world)) {
+      this.updateCamera(dt, t);
       return;
     }
 
@@ -1042,6 +1061,7 @@ export class Player {
         };
         this.audio.playJump(false);
         this.rig.triggerSquash(-0.18);
+        this.updateCamera(dt, t);
         return;
       }
     }
@@ -1104,18 +1124,9 @@ export class Player {
           this.onParkourCombo(this.parkourChain, this.pos);
         }
         this.parkourChain = 0;
-    if (this.flow) this.flow.reset();
-    this.slideTimer = 0;
-    this.slideCooldown = 0;
-    this._slideFxTimer = 0;
-    this.wallRun = null;
-    this.wallRunCooldown = 0;
-    this._wallCoyote = 0;
-    this._lastWall = null;
-    this._camLeadX = 0;
-    this._camLeadZ = 0;
-    this._camLandDip = 0;
-    this._breathTimer = 1.6;
+        this.wallRun = null;
+        this._wallCoyote = 0;
+        this._lastWall = null;
         if (impact > 7.2 && (this.rollBuffer > 0 || this.pounceTimer > 0)) {
           this.rollTimer = 0.34;
           this.rollBoostTimer = 1.8;
