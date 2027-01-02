@@ -127,10 +127,10 @@ export function createSkinnedCatTorso(furMat, chub = 1.0, createShellsFn = null)
       const tuck = Math.exp(-Math.pow((z + 0.11) / 0.13, 2));
       y += tuck * 0.024 * (-y / 0.16);
     }
-    // Kürek kemiği ve sırt omurga hattı
+    // Yumuşak yuvarlak sırt ve omuz hattı (keskin omurga gölge çizgisi oluşturmaz)
     if (y > 0.03) {
-      const scap = Math.exp(-Math.pow((z - 0.21) / 0.11, 2));
-      y += 0.011 * Math.exp(-Math.pow(x / 0.065, 2)) + scap * 0.008 * Math.exp(-Math.pow(x / 0.085, 2));
+      const scap = Math.exp(-Math.pow((z - 0.21) / 0.12, 2));
+      y += 0.004 * Math.exp(-Math.pow(x / 0.11, 2)) + scap * 0.005 * Math.exp(-Math.pow(x / 0.10, 2));
     }
     bp.setXYZ(i, x, y, z);
 

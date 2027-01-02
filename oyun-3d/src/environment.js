@@ -972,8 +972,10 @@ export class Environment {
     this.waterUniforms.uFogDens.value = this.scene.fog.density;
     this.grassUniforms.uFogDens.value = this.scene.fog.density;
     const effNight = Math.max(this.night, rain * 0.68);
-    if (rain > 0.05 || lightFlash > 0.02) {
-      this.world.setNight(effNight, weather ? weather.wetness : 0);
+    const envWetPeak = Math.max(rain, wet, lightFlash);
+    if (envWetPeak > 0.005 || (this._lastEnvWet || 0) > 0.005) {
+      this.world.setNight(effNight, wet);
+      this._lastEnvWet = envWetPeak;
     }
 
     if (this.lighting) {
@@ -1090,6 +1092,8 @@ export class Environment {
         if (lf.x - focusPos.x > 17) lf.x -= 34; else if (lf.x - focusPos.x < -17) lf.x += 34;
         if (lf.z - focusPos.z > 17) lf.z -= 34; else if (lf.z - focusPos.z < -17) lf.z += 34;
         lf.m.position.set(lf.x, lf.y, lf.z);
+        lf.m.visible = !(camPos && lf.m.position.distanceToSquared(camPos) < 2.25);
+        if (!lf.m.visible) continue;
         lf.m.rotation.set(t * lf.rs + lf.ph, t * lf.rs * 0.7, Math.sin(t * 2 + lf.ph) * 0.6);
       }
     }
@@ -1120,7 +1124,11 @@ export class Environment {
       const sA = Math.max(0, (1 - THREE.MathUtils.smoothstep(this.night, 0.15, 0.55)) * (1 - THREE.MathUtils.smoothstep(rain, 0.0, 0.32))) * 0.068;
       this.shaftUniforms.uAlpha.value = sA;
       this.shaftUniforms.uCol.value.copy(this.sun.color);
-      for (const sm of this.sunShafts) sm.visible = sA > 0.004;
+      const shaftYaw = Math.atan2(this.sunDir.x, this.sunDir.z);
+      for (const sm of this.sunShafts) {
+        sm.visible = sA > 0.004;
+        if (sm.visible) sm.rotation.y = shaftYaw;
+      }
     }
 
     // Lamba havuzu güncellemesi LightingRig.update() içinde yumuşak geçişle yapılır

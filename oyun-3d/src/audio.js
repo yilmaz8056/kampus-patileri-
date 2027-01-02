@@ -172,7 +172,7 @@ export class AudioEngine {
       flt.frequency.value = 1150;
       flt.Q.value = 0.55;
       this._rainGain = this.ctx.createGain();
-      this._rainGain.gain.value = 0;
+      this._rainGain.gain.value = Math.max(0, this._rainLevel || 0) * 0.22;
       src.connect(flt);
       flt.connect(this._rainGain);
       this._rainGain.connect(this.masterSfx);
@@ -200,6 +200,7 @@ export class AudioEngine {
 
   startMusic() {
     if (this._bgmActive) return;
+    clearTimeout(this._bgmTimer);
     this._bgmActive = true;
     const tick = () => {
       if (!this._bgmActive) return;

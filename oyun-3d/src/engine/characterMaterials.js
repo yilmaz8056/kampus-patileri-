@@ -18,7 +18,7 @@ export function updateCharacterLighting(sunDir, sunCol, wetness = null, night = 
 // Kürk ana yüzeyi: Kajiya-Kay anizotropik çift-lob kürk parıltısı + karın AO + ters-ışık saçılımı + ıslaklık
 export function enhanceFurMaterial(mat, { tint = '#f5e6d6', power = 3.4, strength = 0.24 } = {}) {
   const c = new THREE.Color(tint);
-  mat.customProgramCacheKey = () => 'char-fur-kk-v4';
+  mat.customProgramCacheKey = () => 'char-fur-kk-v5';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uRimCol = { value: c };
     sh.uniforms.uRimPow = { value: power };
@@ -26,8 +26,9 @@ export function enhanceFurMaterial(mat, { tint = '#f5e6d6', power = 3.4, strengt
     sh.uniforms.uCharSunDir = _charUniforms.uCharSunDir;
     sh.uniforms.uCharSunCol = _charUniforms.uCharSunCol;
     sh.uniforms.uCharWetness = _charUniforms.uCharWetness;
+    sh.uniforms.uCharNight = _charUniforms.uCharNight;
     sh.fragmentShader =
-      'uniform vec3 uRimCol, uCharSunDir, uCharSunCol;\nuniform float uRimPow, uRimStr, uCharWetness;\n' +
+      'uniform vec3 uRimCol, uCharSunDir, uCharSunCol;\nuniform float uRimPow, uRimStr, uCharWetness, uCharNight;\n' +
       sh.fragmentShader.replace(
         '#include <dithering_fragment>',
         `
@@ -57,6 +58,9 @@ export function enhanceFurMaterial(mat, { tint = '#f5e6d6', power = 3.4, strengt
         gl_FragColor.rgb += (uCharSunCol * (kk1 + isoVelvet) + dynRim * kk2) * (0.55 + 0.45 * topBias) * (1.0 + uCharWetness * 0.28);
         float wetSpec = pow(max(dot(nView, hVec), 0.0001), 24.0) * uCharWetness * 0.10;
         gl_FragColor.rgb += uCharSunCol * wetSpec;
+        float ndlF = dot(nView, sunV);
+        float furWrap = max(0.0, (ndlF + 0.38) / 1.38) - max(0.0, ndlF);
+        gl_FragColor.rgb += gl_FragColor.rgb * uCharSunCol * furWrap * 0.28 * (1.0 - uCharNight * 0.65);
         #include <dithering_fragment>`
       );
   };

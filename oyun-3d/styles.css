@@ -1004,6 +1004,7 @@ kbd {
     border-color: rgba(255, 255, 255, 0.72);
   }
   .tbtn-ability.cd { opacity: 0.45; }
+  .tbtn-pounce.cd { opacity: 0.48; }
 
   /* Kompakt mobil menü & kedi seçim ekranı */
   .screen-menu { padding: calc(1rem + var(--safe-t)) 1.15rem calc(1rem + var(--safe-b)); }

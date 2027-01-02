@@ -377,6 +377,10 @@ export class CinematicLensPass extends Pass {
     this.quad = new FullScreenQuad(this.mat);
   }
 
+  resetHistory() {
+    this._first = true;
+  }
+
   setParams(focusDist = 6.5, dofStrength = 0.35, motionBlurAmt = 0.30) {
     this.mat.uniforms.uFocusDist.value = Math.max(0.8, focusDist);
     this.mat.uniforms.uDofStrength.value = dofStrength;

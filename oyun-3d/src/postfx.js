@@ -341,6 +341,8 @@ export class PostFX {
     if (this.aoPass && this.aoPass.resetHistory) this.aoPass.resetHistory();
     if (this.ssrPass && this.ssrPass.resetHistory) this.ssrPass.resetHistory();
     if (this.taaPass) this.taaPass.resetHistory();
+    if (this.lensPass && this.lensPass.resetHistory) this.lensPass.resetHistory();
+    this._focusSmooth = null;
   }
 
   setBatterySaver(on) {
@@ -531,7 +533,8 @@ export class PostFX {
     }
     if (this.lensPass && this.lensPass.enabled) {
       const tgtFocus = fx && fx.focusDist ? fx.focusDist : 6.5;
-      this._focusSmooth += (tgtFocus - this._focusSmooth) * Math.min(1, dt * 7);
+      if (this._focusSmooth == null) this._focusSmooth = tgtFocus;
+      else this._focusSmooth += (tgtFocus - this._focusSmooth) * Math.min(1, dt * 7);
       const speedFX = fx ? (fx.speedFX || 0) : 0;
       this.lensPass.setParams(
         this._focusSmooth,

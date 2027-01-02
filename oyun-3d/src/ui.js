@@ -328,6 +328,19 @@ export class UI {
     }
     const tc = $('tbtn-crouch');
     if (tc) tc.classList.toggle('active', !!player.isStealth);
+    const ta = $('tbtn-ability');
+    if (ta) {
+      const cd = Math.ceil(player.abilityCooldown || 0);
+      ta.classList.toggle('cd', cd > 0);
+      const sm = ta.querySelector('small');
+      const wantTxt = cd > 0 ? `${cd}s` : 'Yetenek';
+      if (sm && sm.textContent !== wantTxt) sm.textContent = wantTxt;
+    }
+    const tp = $('tbtn-pounce');
+    if (tp) {
+      const pCd = (player.pounceCooldown || 0) > 0 || (player.zoomiesTimer <= 0 && player.stamina < 22);
+      tp.classList.toggle('cd', pCd);
+    }
 
     // Görevler (ana 3 + aktif bonus başarım)
     const quests = questSystem
@@ -443,7 +456,7 @@ export class UI {
       } else if (d.state === 'tired') {
         dogLbl = '<i class="fa-solid fa-dog"></i> Haydut (yoruldu)';
       }
-      showTag('dog', d.x, 1.55, d.z, dogLbl, dogCls);
+      showTag('dog', d.x, (d.y || 0) + 1.55, d.z, dogLbl, dogCls);
     }
     showTag('yuva', YUVA.x, 2.75, YUVA.z - 3.2, `<i class="fa-solid fa-hand-holding-heart"></i> BUHAY Yuvası`, 'yuva');
 
