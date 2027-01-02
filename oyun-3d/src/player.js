@@ -281,6 +281,10 @@ export class Player {
   teleportTo(x, z, yaw, camYaw, camPitch = 0.20) {
     this.inBox = null;
     this.mantle = null;
+    this.parkourArc = null;
+    this.treeClimb = null;
+    this.wallRun = null;
+    this.slideTimer = 0;
     this.vel.set(0, 0, 0);
     this.crouching = false;
     this.crouchToggle = false;
@@ -855,19 +859,27 @@ export class Player {
       const tc = this.treeClimb;
       tc.timer += dt;
       const climbIn = this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.touchMove.y < -0.25;
+      const dropOut = this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.touchMove.y > 0.35;
       tc.y += (climbIn ? 3.4 : 0.0) * dt;
-      if (tc.y >= tc.maxY || this.jumpBuf > 0 || tc.timer > 2.6) {
+      if (tc.y >= tc.maxY || this.jumpBuf > 0 || dropOut || tc.timer > 2.6) {
+        const gentleDrop = dropOut && this.jumpBuf <= 0 && tc.y < tc.maxY;
         this.jumpBuf = 0;
         const outX = Math.sin(tc.angle), outZ = Math.cos(tc.angle);
-        this.vel.set(outX * 5.8, 8.6, outZ * 5.8);
+        this.jumpsUsed = 1;
+        this.airPounceUsed = false;
         this.yaw = Math.atan2(outX, outZ);
         this.treeClimb = null;
         this.treeClimbCooldown = 0.55;
-        this.parkourChain++;
-        if (this.flow) this.flow.addMove('treeclimb', this.pos);
-        this.rig.triggerFlip();
-        this.audio.playJump(true);
-        if (this.onTrick) this.onTrick('AĞAÇ TIRMANIŞI!', this.pos);
+        if (gentleDrop) {
+          this.vel.set(outX * 4.2, 4.8, outZ * 4.2);
+        } else {
+          this.vel.set(outX * 5.8, 8.6, outZ * 5.8);
+          this.parkourChain++;
+          if (this.flow) this.flow.addMove('treeclimb', this.pos);
+          this.rig.triggerFlip();
+          this.audio.playJump(true);
+          if (this.onTrick) this.onTrick('AĞAÇ TIRMANIŞI!', this.pos);
+        }
       } else {
         this.pos.x = tc.trunk.x + Math.sin(tc.angle) * (tc.trunk.r + 0.24);
         this.pos.z = tc.trunk.z + Math.cos(tc.angle) * (tc.trunk.r + 0.24);
@@ -931,13 +943,22 @@ export class Player {
         this.pos.z += this.vel.z * dt;
         this.pos.y += this.vel.y * dt;
         this.world.physics.resolve(this.pos, this.radius, this.pos.y, this.height);
-        this.yaw = Math.atan2(wr.tx, wr.tz);
-        if (Math.random() < dt * 14) this.particles.dust(this.pos.x - wr.nx * 0.2, this.pos.y + 0.15, this.pos.z - wr.nz * 0.2, 1);
-        this.rig.root.position.copy(this.pos);
-        this.rig.root.rotation.y = this.yaw;
-        this.rig.update(dt, { mode: 'wallrun', speed: wrSpd, vy: this.vel.y, turnRate: 0, groundDist: this.pos.y, wallRunSide: wr.side });
-        this.updateCamera(dt, t);
-        return;
+        const wrG = this.world.physics.groundAt(this.pos.x, this.pos.z, this.radius, this.pos.y + 0.15);
+        if (this.pos.y <= wrG + 0.02 && this.vel.y <= 0) {
+          this.pos.y = wrG;
+          this.vel.y = 0;
+          this.grounded = true;
+          this.wallRun = null;
+          this.wallRunCooldown = 0.45;
+        } else {
+          this.yaw = Math.atan2(wr.tx, wr.tz);
+          if (Math.random() < dt * 14) this.particles.dust(this.pos.x - wr.nx * 0.2, this.pos.y + 0.15, this.pos.z - wr.nz * 0.2, 1);
+          this.rig.root.position.copy(this.pos);
+          this.rig.root.rotation.y = this.yaw;
+          this.rig.update(dt, { mode: 'wallrun', speed: wrSpd, vy: this.vel.y, turnRate: 0, groundDist: this.pos.y, wallRunSide: wr.side });
+          this.updateCamera(dt, t);
+          return;
+        }
       }
     }
 
@@ -1174,7 +1195,7 @@ export class Player {
         if (wetness > 0.28 && !onGrass && this.world.decals) {
           this.world.decals.addPawPrint(this.pos.x, this.pos.y, this.pos.z, this.yaw);
         }
-        if (wetness > 0.25 && !onGrass && this.world.triggerRipple) {
+        if (wetness > 0.25 && !onGrass && this.pos.y < 0.08 && this.world.triggerRipple) {
           this.world.triggerRipple(this.pos.x, this.pos.z, sprinting || inZoom ? 0.65 : 0.42);
         }
         if (sprinting || inZoom) {

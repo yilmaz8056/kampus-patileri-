@@ -722,7 +722,7 @@ export class CatRig {
       this.irisMat.emissiveIntensity = 0.06 + night * 0.36;
     }
     if (this.coatMats) {
-      const r = 0.90 - wetness * 0.28;
+      const r = 0.90 - wetness * 0.16;
       for (const m of this.coatMats) m.roughness = r;
     }
   }
@@ -1332,7 +1332,7 @@ export class DogRig {
   setEnvLook(wetness = 0, night = 0) {
     if (this.eyeMat) this.eyeMat.emissiveIntensity = 0.04 + night * 0.28;
     if (this.coatMats) {
-      const r = 0.91 - wetness * 0.26;
+      const r = 0.91 - wetness * 0.16;
       for (const m of this.coatMats) m.roughness = r;
     }
   }

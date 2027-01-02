@@ -18,7 +18,7 @@ export function updateCharacterLighting(sunDir, sunCol, wetness = null, night = 
 // Kürk ana yüzeyi: Kajiya-Kay anizotropik çift-lob kürk parıltısı + karın AO + ters-ışık saçılımı + ıslaklık
 export function enhanceFurMaterial(mat, { tint = '#f5e6d6', power = 3.4, strength = 0.24 } = {}) {
   const c = new THREE.Color(tint);
-  mat.customProgramCacheKey = () => 'char-fur-kk-v3';
+  mat.customProgramCacheKey = () => 'char-fur-kk-v4';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uRimCol = { value: c };
     sh.uniforms.uRimPow = { value: power };
@@ -34,23 +34,28 @@ export function enhanceFurMaterial(mat, { tint = '#f5e6d6', power = 3.4, strengt
         vec3 nView = normalize(normal);
         vec3 vView = normalize(vViewPosition);
         vec3 sunV = normalize((viewMatrix * vec4(uCharSunDir, 0.0)).xyz);
+        vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
         vec3 hVec = normalize(sunV + vView);
-        // Kajiya-Kay anizotropik kıl akış parıltısı (çift lob: ipeksi yüzey + sıcak altın agouti iç kıl)
-        vec3 tRef = abs(nView.y) > 0.88 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
-        vec3 tFur = normalize(cross(nView, cross(tRef, nView)) + vec3(0.0001));
+        float nWorldY = dot(nView, upV);
+        // Dikişsiz anizotropik kıl akış parıltısı (kutup sıçraması yok; sırtta yumuşak kadife geçişi!)
+        vec3 projUp = upV - nView * nWorldY;
+        float projLen = length(projUp);
+        float anisoMask = smoothstep(0.18, 0.68, projLen);
+        vec3 tFur = projUp / max(projLen, 0.001);
         float td1 = dot(normalize(tFur + nView * 0.14), hVec);
         float td2 = dot(normalize(tFur - nView * 0.18), hVec);
-        float kk1 = pow(max(sqrt(max(1.0 - td1 * td1, 0.0001)), 0.0001), 34.0) * 0.17;
-        float kk2 = pow(max(sqrt(max(1.0 - td2 * td2, 0.0001)), 0.0001), 12.0) * 0.10;
+        float kk1 = pow(max(sqrt(max(1.0 - td1 * td1, 0.0001)), 0.0001), 34.0) * 0.11 * anisoMask;
+        float kk2 = pow(max(sqrt(max(1.0 - td2 * td2, 0.0001)), 0.0001), 12.0) * 0.065 * anisoMask;
+        float isoVelvet = pow(max(dot(nView, hVec), 0.0001), 10.0) * 0.055 * (1.0 - anisoMask);
         float rimF = pow(max(1.0 - clamp(abs(dot(nView, vView)), 0.0, 1.0), 0.0001), uRimPow);
         float backLit = pow(max(dot(-vView, sunV), 0.0001), 3.0) * smoothstep(-0.08, 0.5, uCharSunDir.y);
-        float topBias = smoothstep(-0.35, 0.9, nView.y);
-        float ao = smoothstep(-0.85, 0.35, nView.y);
+        float topBias = smoothstep(-0.35, 0.9, nWorldY);
+        float ao = smoothstep(-0.85, 0.35, nWorldY);
         vec3 dynRim = mix(uRimCol, uCharSunCol, 0.62);
         gl_FragColor.rgb *= mix(0.72, 1.0, ao) * mix(1.0, 0.85, uCharWetness);
         gl_FragColor.rgb += dynRim * rimF * uRimStr * (0.34 + 0.66 * topBias) * (1.0 + backLit * 0.95);
-        gl_FragColor.rgb += (uCharSunCol * kk1 + dynRim * kk2) * (0.55 + 0.45 * topBias) * (1.0 + uCharWetness * 0.42);
-        float wetSpec = pow(max(dot(nView, hVec), 0.0001), 24.0) * uCharWetness * 0.16;
+        gl_FragColor.rgb += (uCharSunCol * (kk1 + isoVelvet) + dynRim * kk2) * (0.55 + 0.45 * topBias) * (1.0 + uCharWetness * 0.28);
+        float wetSpec = pow(max(dot(nView, hVec), 0.0001), 24.0) * uCharWetness * 0.10;
         gl_FragColor.rgb += uCharSunCol * wetSpec;
         #include <dithering_fragment>`
       );
@@ -81,7 +86,7 @@ export function createFurShellMaterial(
     metalness: 0.0,
     side: THREE.FrontSide
   });
-  mat.customProgramCacheKey = () => 'char-fur-shell-kk-v2';
+  mat.customProgramCacheKey = () => 'char-fur-shell-kk-v3';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uShellOffset = { value: offset };
     sh.uniforms.uLayerFrac = { value: layerFrac };
@@ -107,13 +112,18 @@ export function createFurShellMaterial(
         vec3 nSh = normalize(normal);
         vec3 vSh = normalize(vViewPosition);
         vec3 sunSh = normalize((viewMatrix * vec4(uCharSunDir, 0.0)).xyz);
+        vec3 upShV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+        float nShY = dot(nSh, upShV);
         float rimSh = pow(max(1.0 - clamp(abs(dot(nSh, vSh)), 0.0, 1.0), 0.0001), 3.0);
         float backSh = pow(max(dot(-vSh, sunSh), 0.0001), 2.8) * smoothstep(-0.08, 0.5, uCharSunDir.y);
-        float upSh = smoothstep(-0.4, 0.9, nSh.y);
+        float upSh = smoothstep(-0.4, 0.9, nShY);
         vec3 hSh = normalize(sunSh + vSh);
-        vec3 tSh = normalize(cross(nSh, abs(nSh.y) > 0.88 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0)));
+        vec3 projSh = upShV - nSh * nShY;
+        float pLenSh = length(projSh);
+        float anisoSh = smoothstep(0.18, 0.68, pLenSh);
+        vec3 tSh = projSh / max(pLenSh, 0.001);
         float tdSh = dot(tSh, hSh);
-        float kkSh = pow(max(sqrt(max(1.0 - tdSh * tdSh, 0.0001)), 0.0001), 20.0) * 0.09;
+        float kkSh = pow(max(sqrt(max(1.0 - tdSh * tdSh, 0.0001)), 0.0001), 20.0) * 0.055 * anisoSh;
         vec3 dynRim = mix(uRimCol, uCharSunCol, 0.62);
         gl_FragColor.rgb *= mix(0.82, 1.04, uLayerFrac) * mix(1.0, 0.86, uCharWetness);
         gl_FragColor.rgb += dynRim * rimSh * uRimStr * (0.42 + 0.58 * upSh) * (1.0 + backSh * 0.82);
@@ -182,7 +192,7 @@ export function createSkinMaterial(params = {}) {
 // İnsan saçı: Kajiya-Kay çift loblu anizotropik saç taç parıltısı
 export function createHairMaterial(params = {}) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.04, ...params });
-  mat.customProgramCacheKey = () => 'char-hair-kk-v1';
+  mat.customProgramCacheKey = () => 'char-hair-kk-v2';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCharSunDir = _charUniforms.uCharSunDir;
     sh.uniforms.uCharSunCol = _charUniforms.uCharSunCol;
@@ -195,8 +205,11 @@ export function createHairMaterial(params = {}) {
         vec3 nH = normalize(normal);
         vec3 vH = normalize(vViewPosition);
         vec3 sunH = normalize((viewMatrix * vec4(uCharSunDir, 0.0)).xyz);
-        vec3 refAxis = abs(nH.x) > 0.85 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-        vec3 tH = normalize(cross(nH, refAxis));
+        vec3 upH = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+        vec3 projH = upH - nH * dot(nH, upH);
+        float pLenH = length(projH);
+        float anisoH = smoothstep(0.18, 0.68, pLenH);
+        vec3 tH = projH / max(pLenH, 0.001);
         vec3 hH = normalize(sunH + vH);
         vec3 tShift1 = normalize(tH + nH * 0.16);
         vec3 tShift2 = normalize(tH - nH * 0.12);
@@ -204,8 +217,8 @@ export function createHairMaterial(params = {}) {
         float td2 = dot(tShift2, hH);
         float sin1 = sqrt(max(1.0 - td1 * td1, 0.0001));
         float sin2 = sqrt(max(1.0 - td2 * td2, 0.0001));
-        float spec1 = pow(max(sin1, 0.0001), 28.0) * 0.22;
-        float spec2 = pow(max(sin2, 0.0001), 16.0) * 0.09;
+        float spec1 = pow(max(sin1, 0.0001), 28.0) * 0.22 * anisoH + pow(max(dot(nH, hH), 0.0001), 14.0) * 0.09 * (1.0 - anisoH);
+        float spec2 = pow(max(sin2, 0.0001), 16.0) * 0.09 * anisoH;
         gl_FragColor.rgb *= mix(1.0, 0.84, uCharWetness);
         gl_FragColor.rgb += (uCharSunCol * spec1 + vec3(0.85, 0.72, 0.58) * spec2) * (1.0 + uCharWetness * 0.45);
         #include <dithering_fragment>`

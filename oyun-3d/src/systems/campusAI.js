@@ -310,7 +310,7 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
       })();
     d.x += steer.dx * spd * dt;
     d.z += steer.dz * spd * dt;
-    world.physics.resolve(d, 0.55, 0, 1.1);
+    world.physics.resolve(d, 0.55, d.y || 0, 1.1);
     const ty = Math.atan2(steer.dx, steer.dz);
     d.yaw += (((ty - d.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * turnRate);
   };
@@ -394,7 +394,7 @@ export function updateSmartDog(d, player, state, entities, world, navGrid, noise
       const spd = Math.min(8.1, 6.95 * heatBoost);
       moveToward(p.x, p.z, spd, 9.5);
       if (d.barkSfxTimer <= 0) { d.barkSfxTimer = 2.4; entities.audio.playBark(d); }
-      if (distToPlayer < 1.15 && Math.abs(p.y) < 0.7) {
+      if (distToPlayer < 1.15 && Math.abs(p.y - (d.y || 0)) < 0.75) {
         if (player.pounceTimer > 0 && d.dodgeCooldown <= 0) {
           d.dodgeCooldown = 1.6;
           player.stamina = 100;

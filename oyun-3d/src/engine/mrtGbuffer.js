@@ -67,26 +67,29 @@ const GBufFragment = `
     vec3 N = normalize(vWorldNormal);
     if (!gl_FrontFacing) N = -N;
 
-    // Fiziksel pürüzlülük & ıslak yansıma maskesi tahmini (yüzey eğimi + su birikintisi + nem)
+    // Fiziksel pürüzlülük & ıslak yansıma maskesi tahmini (yalnızca gerçek zemin su birikintileri ve yüksek bina camları)
     float isFlat = smoothstep(0.84, 0.96, N.y);
     float isVert = 1.0 - smoothstep(0.28, 0.55, abs(N.y));
+    float isGround = 1.0 - smoothstep(0.04, 0.14, vWorldPos.y);
+    float isGlassH = smoothstep(1.85, 2.45, vWorldPos.y);
     vec2 warp = vec2(vNoiseM(vWorldPos.xz * 0.13 + vec2(1.7, 9.2)), vNoiseM(vWorldPos.xz * 0.13 + vec2(8.3, 2.8))) - 0.5;
-    float puddleN = smoothstep(0.42, 0.68, vNoiseM(vWorldPos.xz * 0.18 + warp * 1.2)) * uWetness * isFlat * (1.0 - smoothstep(0.15, 0.65, vWorldPos.y));
+    float puddleN = smoothstep(0.42, 0.68, vNoiseM(vWorldPos.xz * 0.18 + warp * 1.2)) * uWetness * isFlat * isGround;
 
     float rough = 0.84;
     float reflMask = 0.0;
     if (isFlat > 0.5) {
-      rough = mix(0.76, 0.28, uWetness);
-      rough = mix(rough, 0.05, puddleN);
-      reflMask = clamp(0.12 + uWetness * 0.55 + puddleN * 0.85, 0.0, 1.0);
+      float groundRough = mix(0.76, 0.28, uWetness);
+      groundRough = mix(groundRough, 0.05, puddleN);
+      rough = mix(0.84, groundRough, isGround);
+      reflMask = clamp((0.12 + uWetness * 0.55 + puddleN * 0.85) * isGround, 0.0, 1.0);
     } else if (isVert > 0.5) {
-      // Dikey cephelerde yalnızca nemli/cam kuşaklara hafif parlaklık ver
-      float winBand = smoothstep(0.25, 0.45, fract(vWorldPos.y / 3.4));
+      // Dikey cephelerde yalnızca bina yüksekliğinde (>1.85m) nemli/cam kuşaklara parlaklık ver
+      float winBand = smoothstep(0.25, 0.45, fract(vWorldPos.y / 3.4)) * isGlassH;
       rough = mix(0.86, mix(0.32, 0.14, uWetness), winBand * (0.4 + 0.6 * uWetness));
       reflMask = winBand * (0.18 + 0.35 * uWetness);
     } else {
-      rough = mix(0.78, 0.42, uWetness);
-      reflMask = 0.08 * uWetness;
+      rough = mix(0.84, 0.68, uWetness * isGround);
+      reflMask = 0.04 * uWetness * isGround;
     }
 
     vec2 curUv = (vCurClip.xy / max(abs(vCurClip.w), 0.0001)) * 0.5 + 0.5;

@@ -975,7 +975,7 @@ export class LivingWorld {
         } else {
           st.x += (dx / dist) * st.speed * dt;
           st.z += (dz / dist) * st.speed * dt;
-          if (this.world && this.world.physics && this.world.physics.resolve(st, 0.36, 0, 1.7)) {
+          if (this.world && this.world.physics && this.world.physics.resolve(st, 0.36, st.groundY || 0, 1.7)) {
             st.stuckTime += dt;
             if (st.stuckTime > 1.4) {
               st.wpIdx = (st.wpIdx + 1) % st.route.length;
@@ -1020,7 +1020,7 @@ export class LivingWorld {
       st.headGroup.rotation.y += (headYaw - st.headGroup.rotation.y) * Math.min(1, dt * 7);
 
       if (st.bubbleTimer > 0 && st.line) {
-        this.speechBubbles.push({ id: st.id, x: st.x, y: 1.98, z: st.z, text: st.line });
+        this.speechBubbles.push({ id: st.id, x: st.x, y: (st.groundY || 0) + 1.98, z: st.z, text: st.line });
       }
     }
 
@@ -1061,11 +1061,26 @@ export class LivingWorld {
       v.brakeMat.emissiveIntensity = blocked ? 4.4 : (0.18 + night * 1.45);
 
       const cdx = pPos.x - v.x, cdz = pPos.z - v.z;
-      const dist = Math.hypot(cdx, cdz);
-      if (dist < 1.95 && pPos.y < 1.2) {
-        const push = (1.95 - dist) / Math.max(0.01, dist);
-        pPos.x += cdx * push * 0.55;
-        pPos.z += cdz * push * 0.55;
+      const vLen = Math.hypot(nt.x, nt.z) || 1;
+      const vfx = nt.x / vLen, vfz = nt.z / vLen;
+      const vrx = -vfz, vrz = vfx;
+      const locF = cdx * vfx + cdz * vfz;
+      const locS = cdx * vrx + cdz * vrz;
+      const halfL = v.len * 0.5 + 0.35;
+      const halfW = v.w * 0.5 + 0.35;
+      const vehH = v.len > 4.5 ? 2.05 : 1.35;
+      if (Math.abs(locF) < halfL && Math.abs(locS) < halfW && pPos.y < vehH) {
+        const penF = halfL - Math.abs(locF);
+        const penS = halfW - Math.abs(locS);
+        if (penS <= penF) {
+          const sgn = locS >= 0 ? 1 : -1;
+          pPos.x += vrx * penS * sgn;
+          pPos.z += vrz * penS * sgn;
+        } else {
+          const sgn = locF >= 0 ? 1 : -1;
+          pPos.x += vfx * penF * sgn;
+          pPos.z += vfz * penF * sgn;
+        }
         if (this.world && this.world.physics) this.world.physics.resolve(pPos, 0.34, pPos.y, 0.55);
       }
     }
@@ -1113,7 +1128,7 @@ export class LivingWorld {
         if (fl.timer <= 0) {
           fl.state = 'ground';
           for (const b of fl.birds) {
-            b.y = 0;
+            b.y = this.world && this.world.physics ? this.world.physics.groundAt(b.x, b.z, 0.14, 1.5) : 0;
             b.wlYaw.rotation.y = -1.32;
             b.wl.rotation.set(-1.18, 0, 0.14);
             b.wrYaw.rotation.y = 1.32;
@@ -1139,6 +1154,10 @@ export class LivingWorld {
             const step = Math.min(dist, dt * 0.42);
             b.x += (dx / dist) * step;
             b.z += (dz / dist) * step;
+            if (this.world && this.world.physics) {
+              this.world.physics.resolve(b, 0.16, b.y || 0, 0.35);
+              b.y = this.world.physics.groundAt(b.x, b.z, 0.14, (b.y || 0) + 0.5);
+            }
             const ty = Math.atan2(dx, dz);
             b.yaw += (((ty - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6);
           } else if (b.walkTimer <= 0) {
@@ -1175,8 +1194,8 @@ export class LivingWorld {
             b.head.position.set(0, 0.268, 0.116);
             b.neck.rotation.x = 0.24;
           }
-          b.g.position.set(b.x, 0, b.z);
-          b.shadow.position.set(b.x, 0.015, b.z);
+          b.g.position.set(b.x, b.y || 0, b.z);
+          b.shadow.position.set(b.x, (b.y || 0) + 0.015, b.z);
         }
       }
     }
