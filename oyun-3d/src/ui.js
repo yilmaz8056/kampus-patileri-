@@ -743,7 +743,7 @@ export class UI {
     const zone = $('joy-zone') || $('joystick');
     const joy = $('joystick'), knob = $('joystick-knob');
     let jId = null, cx = 0, cy = 0, autoSprint = false;
-    const maxR = 48;
+    let maxR = 48;
 
     const resetJoy = () => {
       jId = null;
@@ -763,10 +763,13 @@ export class UI {
       if (jId !== null) return;
       jId = e.pointerId;
       const zr = zone.getBoundingClientRect();
-      const clampedX = Math.max(62, Math.min(zr.width - 54, e.clientX - zr.left));
-      const clampedY = Math.max(62, Math.min(zr.height - 62, e.clientY - zr.top));
-      joy.style.left = `${clampedX - 58}px`;
-      joy.style.top = `${clampedY - 58}px`;
+      const half = (joy.offsetWidth || 104) * 0.5;
+      maxR = Math.max(36, half - 10);
+      const pad = half + 4;
+      const clampedX = Math.max(pad, Math.min(Math.max(pad, zr.width - pad), e.clientX - zr.left));
+      const clampedY = Math.max(pad, Math.min(Math.max(pad, zr.height - pad), e.clientY - zr.top));
+      joy.style.left = `${clampedX - half}px`;
+      joy.style.top = `${clampedY - half}px`;
       joy.style.bottom = 'auto';
       joy.classList.add('active');
       cx = zr.left + clampedX;

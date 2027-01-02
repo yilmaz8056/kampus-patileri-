@@ -7237,6 +7237,23 @@ html[data-tab='station'] .cat-info h3 .card-name {
   }
 }
 
+/* ============ v82.0 Rehber Dokunma Hedefleri ============ */
+.guide-report-btn,
+.guide-reset-btn {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.42rem 0.82rem;
+}
+.stop-animals {
+  gap: 0.42rem;
+}
+.stop-animal-chip {
+  min-height: 36px;
+  padding: 0.36rem 0.72rem;
+}
+
 /* ============ v57.0 Pil Tasarrufu Opak Chrome, Cihaz Ayarları & Sistem/BUHAY Cilası ============ */
 .panel-note {
   margin: -0.2rem 0 0.6rem;

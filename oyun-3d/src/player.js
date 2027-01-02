@@ -16,6 +16,7 @@ export class Player {
 
     this.catData = null;
     this.rig = null;
+    this._rigs = new Map();
     this.pos = new THREE.Vector3(0, 0, 5.5);
     this.vel = new THREE.Vector3();
     this.yaw = Math.PI;
@@ -176,10 +177,16 @@ export class Player {
   }
 
   setCat(catData) {
-    if (this.rig) this.scene.remove(this.rig.root);
+    if (this.rig) this.rig.root.visible = false;
     this.catData = catData;
-    this.rig = new CatRig(catData.look, { isPlayer: true, seed: 300 + catData.id.length * 31 });
-    this.scene.add(this.rig.root);
+    let rig = this._rigs.get(catData.id);
+    if (!rig) {
+      rig = new CatRig(catData.look, { isPlayer: true, seed: 300 + catData.id.length * 31 });
+      this.scene.add(rig.root);
+      this._rigs.set(catData.id, rig);
+    }
+    this.rig = rig;
+    this.rig.root.visible = true;
     this.reset();
   }
 

@@ -1087,6 +1087,7 @@ class Game {
         hour = this.freeHour;
         prog = (hour - START_HOUR) / (END_HOUR - START_HOUR);
       }
+      if (this.screen === 'play') {
       this.env.setHour(hour);
       this.audio.nightness = this.env.night;
 
@@ -1189,6 +1190,7 @@ class Game {
         if (!isMob || this._mmTick === 0) {
           this.ui.renderMinimap(this.world, this.player, this.entities, this.living, this.events);
         }
+      }
       }
     } else if (this.screen === 'photo') {
       focusPos = this.player.pos;
